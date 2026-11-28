@@ -31,6 +31,7 @@ export default function PrizeWheel() {
   const [spinning, setSpinning] = useState(false);
   const [winner, setWinner] = useState<Winner | null>(null);
   const [error, setError] = useState("");
+  const [practice, setPractice] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const confettiRef = useRef<HTMLCanvasElement>(null);
 
@@ -53,7 +54,14 @@ export default function PrizeWheel() {
   // Everyone still eligible: not disqualified and hasn't already won.
   const slices: Slice[] = useMemo(() => {
     const already = new Set((settings?.winners || []).map((w) => w.emailKey));
-    const pool = entrants.filter((e) => !e.disqualified && !already.has(e.emailKey) && e.breakdown.total > 0);
+    let pool = entrants.filter((e) => !e.disqualified && !already.has(e.emailKey) && e.breakdown.total > 0);
+    if (practice && pool.length === 0) {
+      // Pretend players so Jackie can rehearse before anyone has entered.
+      pool = [
+        ["Cocoa Queen", 9], ["TinselTom", 4], ["Jingle Jen", 12], ["Grinch Fan", 2], ["Nana B", 6],
+        ["Midnight Mike", 8], ["Overthinker22", 3], ["Elf on a Shelf", 5], ["Sugarplum", 1], ["Die Hard Dave", 7],
+      ].map(([n, t], i) => ({ emailKey: `demo${i}`, nickname: n as string, breakdown: { total: t as number } }));
+    }
     const total = pool.reduce((n, e) => n + e.breakdown.total, 0);
     let a = 0;
     return pool.map((e, i) => {
@@ -62,7 +70,7 @@ export default function PrizeWheel() {
       a += size;
       return s;
     });
-  }, [entrants, settings]);
+  }, [entrants, settings, practice]);
 
   const totalEntries = slices.reduce((n, s) => n + s.e.breakdown.total, 0);
 
@@ -171,7 +179,12 @@ export default function PrizeWheel() {
     setWinner(null);
     setSpinning(true);
     let w: Winner | null = null;
-    try {
+    if (practice) {
+      // Practice spin: picked right here and never saved.
+      let ticket = Math.random() * totalEntries;
+      const pick = slices.find((s) => (ticket -= s.e.breakdown.total) < 0) || slices[slices.length - 1];
+      w = { emailKey: pick.e.emailKey, nickname: pick.e.nickname, prize: `${prize} (practice spin, not saved)` };
+    } else try {
       const res = await fetch("/api/giveaway/admin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -212,6 +225,7 @@ export default function PrizeWheel() {
   }
 
   async function afterWinner() {
+    if (practice) { setWinner(null); return; }
     // Reload so the winner's slice is removed for the next prize.
     await load();
     setWinner(null);
@@ -256,8 +270,12 @@ export default function PrizeWheel() {
               ))}
             </select>
             <button style={S.spin} onClick={spin} disabled={spinning || slices.length === 0}>
-              {spinning ? "Spinning..." : "SPIN 🎄"}
+              {spinning ? "Spinning..." : practice ? "PRACTICE SPIN" : "SPIN 🎄"}
             </button>
+            <label style={{ fontSize: 13, color: "#cfe3d2", display: "flex", gap: 8, alignItems: "center" }}>
+              <input type="checkbox" checked={practice} onChange={(e) => { setPractice(e.target.checked); setWinner(null); }} disabled={spinning} />
+              Practice mode (nothing is saved{entrants.length === 0 ? ", uses pretend players" : ""})
+            </label>
             {error && <div style={{ color: "#ff8a8a", fontSize: 13 }}>{error}</div>}
           </div>
         )}
