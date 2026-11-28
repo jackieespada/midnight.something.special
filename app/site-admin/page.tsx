@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { LinkItem, CalendarEntry, AffiliateItem, Suggestion, Supporter } from "@/lib/site-state";
 import { supporterIsFounding } from "@/lib/founding";
 
-type Tab = "profile" | "links" | "calendar" | "affiliates" | "suggestions" | "supporters" | "giveaway";
+type Tab = "profile" | "links" | "calendar" | "affiliates" | "suggestions" | "supporters" | "giveaway" | "bracket";
 
 function newId() {
   return Math.random().toString(36).slice(2, 10);
@@ -130,7 +130,7 @@ export default function SiteAdminPage() {
         <p style={styles.sub}>Edit everything on jackieespada.com — changes save instantly.</p>
 
         <div style={styles.tabs}>
-          {(["profile", "links", "calendar", "affiliates", "suggestions", "supporters", "giveaway"] as Tab[]).map((t) => (
+          {(["profile", "links", "calendar", "affiliates", "suggestions", "supporters", "giveaway", "bracket"] as Tab[]).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -143,6 +143,7 @@ export default function SiteAdminPage() {
               {t === "suggestions" && `Suggestions${suggestions.filter((s) => !s.read).length ? ` (${suggestions.filter((s) => !s.read).length})` : ""}`}
               {t === "supporters" && `Supporters${supporters.length ? ` (${supporters.length})` : ""}`}
               {t === "giveaway" && "Giveaway"}
+              {t === "bracket" && "Movie Bracket"}
             </button>
           ))}
         </div>
@@ -165,6 +166,7 @@ export default function SiteAdminPage() {
           <SuggestionsList suggestions={suggestions} onRead={markRead} onDelete={deleteSuggestion} />
         )}
         {tab === "giveaway" && <GiveawayAdmin />}
+        {tab === "bracket" && <BracketAdmin />}
         {tab === "supporters" && (
           <SupportersList supporters={supporters} onDelete={deleteSupporter} onEdit={editSupporter} />
         )}
@@ -454,7 +456,7 @@ type GEntrant = {
   emailKey: string; email: string; name: string; nickname: string; refCode: string; substack: boolean; telegram: boolean;
   telegramName?: string; substackChecked?: boolean; telegramChecked?: boolean;
   wordsRedeemed: string[]; referrals: string[]; bonus: number; disqualified?: boolean; createdAt: number;
-  breakdown: { base: number; substack: number; telegram: number; words: number; referrals: number; bonus: number; total: number };
+  breakdown: { base: number; substack: number; telegram: number; words: number; referrals: number; bracket: number; bonus: number; total: number };
 };
 
 function FactCheck({ label, detail, claimed, checked, onSet }: {
@@ -560,6 +562,10 @@ function GiveawayAdmin() {
       ))}
 
       <h3 style={{ color: "#e8a13c", fontSize: 15, marginTop: 26 }}>🎲 Draw winners</h3>
+      <a href="/site-admin/wheel" target="_blank" style={{ ...styles.saveBtn, display: "inline-block", textDecoration: "none", marginBottom: 10 }}>
+        🎡 Open the prize wheel (for draw night on stream)
+      </a>
+      <p style={{ color: "#c2a488", fontSize: 12.5, marginTop: 0 }}>Or draw quietly here:</p>
       <div style={styles.row}>
         <select style={styles.select} value={drawPrize} onChange={(e) => setDrawPrize(e.target.value)}>
           {settings.prizes.map((p) => <option key={p} value={p}>{p}</option>)}
@@ -591,7 +597,7 @@ function GiveawayAdmin() {
         <div key={e.emailKey} style={{ ...styles.row, flexDirection: "column", alignItems: "flex-start", opacity: e.disqualified ? 0.5 : 1 }}>
           <div style={{ fontWeight: 700 }}>{e.breakdown.total} entries · {e.nickname} <span style={{ fontWeight: 400, color: "#c2a488" }}>({e.name}, {e.email})</span></div>
           <div style={{ fontSize: 12, color: "#c2a488", marginTop: 4 }}>
-            base 1 · substack {e.breakdown.substack} · telegram {e.breakdown.telegram} · words {e.breakdown.words} · friends {e.breakdown.referrals} · bonus {e.breakdown.bonus}
+            base 1 · substack {e.breakdown.substack} · telegram {e.breakdown.telegram} · words {e.breakdown.words} · friends {e.breakdown.referrals} · bracket {e.breakdown.bracket} · bonus {e.breakdown.bonus}
             {" · "}joined {new Date(e.createdAt).toLocaleString()}
           </div>
           <FactCheck
@@ -644,6 +650,87 @@ function GiveawayAdmin() {
           const d = await post({ action: "saveSettings", settings: { ...settings, prizes: prizesText.split("\n").map((p) => p.trim()).filter(Boolean) } });
           if (d.settings) { setSettings(d.settings); setNote("Giveaway settings saved."); }
         }}>Save settings</button>
+      </div>
+    </div>
+  );
+}
+
+// ---------- Christmas movie bracket ----------
+type BSettings = { title: string; movies: string[]; opensAt: number; roundEnds: number[]; revealAt: number };
+type BRound = { name: string; status: string; matchups: { a: number | null; b: number | null; votesA: number; votesB: number; winner: number | null }[] };
+
+function BracketAdmin() {
+  const [settings, setSettings] = useState<BSettings | null>(null);
+  const [rounds, setRounds] = useState<BRound[]>([]);
+  const [voters, setVoters] = useState(0);
+  const [moviesText, setMoviesText] = useState("");
+  const [note, setNote] = useState("");
+
+  async function load() {
+    const d = await fetch("/api/bracket/admin", { cache: "no-store" }).then((r) => r.json());
+    if (d.settings) { setSettings(d.settings); setMoviesText(d.settings.movies.join("\n")); }
+    setRounds(d.rounds || []);
+    setVoters(d.voters || 0);
+  }
+  useEffect(() => { load(); }, []);
+
+  if (!settings) return <p style={{ color: "#c2a488" }}>Loading bracket...</p>;
+  const name = (i: number | null) => (i == null ? "TBD" : `#${i + 1} ${settings.movies[i]}`);
+  const lines = moviesText.split("\n").map((m) => m.trim()).filter(Boolean);
+  const started = Date.now() >= settings.opensAt;
+
+  return (
+    <div>
+      {note && <div style={styles.flash}>{note}</div>}
+      <p style={{ color: "#c2a488", fontSize: 13 }}>
+        {voters} voters so far · public page at <a href="/bracket" style={{ color: "#e8a13c" }}>/bracket</a>.
+        You can see every count here, including the championship, which stays hidden from fans until the reveal.
+      </p>
+
+      <h3 style={{ color: "#e8a13c", fontSize: 15 }}>📊 Live results</h3>
+      {rounds.map((r, ri) => (
+        <div key={ri} style={{ marginBottom: 14 }}>
+          <div style={{ fontWeight: 700, marginBottom: 6 }}>{r.name} <span style={{ color: "#c2a488", fontWeight: 400, fontSize: 12 }}>({r.status})</span></div>
+          {r.matchups.map((m, mi) => (
+            <div key={mi} style={{ ...styles.row, fontSize: 13 }}>
+              <span style={{ flex: 1, fontWeight: m.winner === m.a && m.a != null ? 700 : 400 }}>{name(m.a)} ({m.votesA})</span>
+              <span style={{ color: "#c2a488" }}>vs</span>
+              <span style={{ flex: 1, textAlign: "right", fontWeight: m.winner === m.b && m.b != null ? 700 : 400 }}>({m.votesB}) {name(m.b)}</span>
+            </div>
+          ))}
+        </div>
+      ))}
+
+      <h3 style={{ color: "#e8a13c", fontSize: 15, marginTop: 24 }}>⚙️ Settings</h3>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <label style={styles.checkLabel}>Title</label>
+        <input style={styles.input} value={settings.title} onChange={(e) => setSettings({ ...settings, title: e.target.value })} />
+        <label style={styles.checkLabel}>
+          Movies, one per line in seed order: line 1 is the #1 seed ({lines.length}/16)
+        </label>
+        {started && <div style={{ color: "#e88a8a", fontSize: 12.5 }}>Voting has started. Changing the order now will mix up the votes, so only fix typos.</div>}
+        <textarea style={{ ...styles.input, minHeight: 300, fontFamily: "inherit" }} value={moviesText} onChange={(e) => setMoviesText(e.target.value)} />
+        <label style={styles.checkLabel}>Voting opens (your local time)</label>
+        <input type="datetime-local" style={styles.input} value={toLocalInput(settings.opensAt)} onChange={(e) => setSettings({ ...settings, opensAt: new Date(e.target.value).getTime() })} />
+        {settings.roundEnds.map((ms, i) => (
+          <div key={i} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <label style={styles.checkLabel}>{["Round 1", "Elite 8", "Final Four", "Championship"][i]} closes</label>
+            <input type="datetime-local" style={styles.input} value={toLocalInput(ms)} onChange={(e) => {
+              const ends = [...settings.roundEnds]; ends[i] = new Date(e.target.value).getTime(); setSettings({ ...settings, roundEnds: ends });
+            }} />
+          </div>
+        ))}
+        <label style={styles.checkLabel}>Champion revealed</label>
+        <input type="datetime-local" style={styles.input} value={toLocalInput(settings.revealAt)} onChange={(e) => setSettings({ ...settings, revealAt: new Date(e.target.value).getTime() })} />
+        <button style={{ ...styles.saveBtn, alignSelf: "flex-start" }} onClick={async () => {
+          if (lines.length !== 16) { setNote(`You need exactly 16 movies (you have ${lines.length}).`); return; }
+          const res = await fetch("/api/bracket/admin", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ settings: { ...settings, movies: lines } }),
+          });
+          const d = await res.json();
+          if (d.settings) { setNote("Bracket saved."); load(); } else setNote(d.error || "Couldn't save.");
+        }}>Save bracket</button>
       </div>
     </div>
   );
