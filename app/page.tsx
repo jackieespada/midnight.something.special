@@ -289,6 +289,24 @@ export default function LandingPage() {
           <div style={{ fontSize: 13, marginTop: 4, opacity: 0.9 }}>Enter, earn bonus entries, and climb the leaderboard →</div>
         </a>
 
+        <a
+          href="/bracket"
+          style={{
+            display: "block",
+            marginTop: 12,
+            padding: "14px 18px",
+            borderRadius: 18,
+            textDecoration: "none",
+            color: "#fff",
+            textAlign: "center",
+            background: "linear-gradient(135deg, rgba(13,43,29,.95), rgba(122,16,32,.9))",
+            border: "1px solid rgba(244,196,48,.6)",
+          }}
+        >
+          <div style={{ fontSize: 18, fontWeight: 800 }}>🎬 The Ultimate Christmas Movie Bracket</div>
+          <div style={{ fontSize: 13, marginTop: 4, opacity: 0.9 }}>Vote every round. Champion revealed Christmas morning →</div>
+        </a>
+
         <div style={styles.section}>
           <div id="supporter" style={styles.sectionTitle}>Become a Monthly Supporter</div>
           <div style={styles.suggestBox}>
