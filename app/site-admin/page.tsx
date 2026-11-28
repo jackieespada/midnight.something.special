@@ -562,6 +562,10 @@ function GiveawayAdmin() {
       ))}
 
       <h3 style={{ color: "#e8a13c", fontSize: 15, marginTop: 26 }}>🎲 Draw winners</h3>
+      <a href="/site-admin/wheel" target="_blank" style={{ ...styles.saveBtn, display: "inline-block", textDecoration: "none", marginBottom: 10 }}>
+        🎡 Open the prize wheel (for draw night on stream)
+      </a>
+      <p style={{ color: "#c2a488", fontSize: 12.5, marginTop: 0 }}>Or draw quietly here:</p>
       <div style={styles.row}>
         <select style={styles.select} value={drawPrize} onChange={(e) => setDrawPrize(e.target.value)}>
           {settings.prizes.map((p) => <option key={p} value={p}>{p}</option>)}
