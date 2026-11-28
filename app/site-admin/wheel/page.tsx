@@ -105,8 +105,15 @@ export default function PrizeWheel() {
       const angle = s.end - s.start;
       if (angle > 0.07) {
         ctx.save();
-        ctx.rotate(s.start + angle / 2);
-        ctx.textAlign = "right";
+        const mid = s.start + angle / 2;
+        ctx.rotate(mid);
+        const screen = (((mid + rotation) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        const flip = screen > Math.PI / 2 && screen < (Math.PI * 3) / 2;
+        if (flip) {
+          ctx.rotate(Math.PI);
+          ctx.translate(-(r - 24) * 2 + 0, 0);
+        }
+        ctx.textAlign = flip ? "left" : "right";
         ctx.textBaseline = "middle";
         ctx.fillStyle = TEXT_ON(s.color);
         const fontPx = Math.max(11, Math.min(22, angle * 120));
@@ -174,7 +181,9 @@ export default function PrizeWheel() {
   }
 
   async function spin() {
-    if (spinning || slices.length === 0 || !prize) return;
+    if (spinning) return;
+    if (slices.length === 0) { setError("No eligible players on the wheel yet. Try practice mode."); return; }
+    if (!practice && !prize) { setError("Pick a prize first, or add prizes in the Giveaway settings."); return; }
     setError("");
     setWinner(null);
     setSpinning(true);
@@ -183,7 +192,7 @@ export default function PrizeWheel() {
       // Practice spin: picked right here and never saved.
       let ticket = Math.random() * totalEntries;
       const pick = slices.find((s) => (ticket -= s.e.breakdown.total) < 0) || slices[slices.length - 1];
-      w = { emailKey: pick.e.emailKey, nickname: pick.e.nickname, prize: `${prize} (practice spin, not saved)` };
+      w = { emailKey: pick.e.emailKey, nickname: pick.e.nickname, prize: `${prize || "Practice prize"} (practice spin, not saved)` };
     } else try {
       const res = await fetch("/api/giveaway/admin", {
         method: "POST",
@@ -263,6 +272,7 @@ export default function PrizeWheel() {
         ) : (
           <div style={S.controls}>
             <select style={S.select} value={prize} onChange={(e) => setPrize(e.target.value)} disabled={spinning}>
+              {(settings?.prizes || []).length === 0 && <option value="">No prizes loaded yet</option>}
               {(settings?.prizes || []).map((p) => (
                 <option key={p} value={p}>
                   {settings?.winners.some((w) => w.prize === p) ? "✓ " : ""}{p}
