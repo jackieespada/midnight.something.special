@@ -35,6 +35,7 @@ export type Entrant = {
   substackChecked?: boolean; // Jackie verified (or corrected) the Substack claim
   telegramChecked?: boolean; // Jackie verified (or corrected) the Telegram claim
   wordsRedeemed: string[]; // SecretWord ids
+  bracketRounds?: number[]; // movie bracket rounds voted in while the giveaway was open
   referrals: string[];     // emailKeys of friends who entered with their code
   bonus: number;           // manual adjustment by Jackie (can be negative)
   disqualified?: boolean;
@@ -44,6 +45,7 @@ export type Entrant = {
 export const MAX_WORD_ENTRIES = 5;
 export const REFERRAL_ENTRIES_EACH = 2;
 export const MAX_REFERRAL_ENTRIES = 10;
+export const MAX_BRACKET_ENTRIES = 4;
 
 export const LEVELS = [
   { min: 1, name: "Cocoa Sipper", emoji: "☕" },
@@ -80,9 +82,10 @@ export function breakdown(e: Entrant) {
     telegram: e.telegram ? 1 : 0,
     words,
     referrals,
+    bracket: Math.min((e.bracketRounds || []).length, MAX_BRACKET_ENTRIES),
     bonus: e.bonus || 0,
   };
-  const total = Math.max(0, parts.base + parts.substack + parts.telegram + parts.words + parts.referrals + parts.bonus);
+  const total = Math.max(0, parts.base + parts.substack + parts.telegram + parts.words + parts.referrals + parts.bracket + parts.bonus);
   return { ...parts, total };
 }
 
@@ -238,6 +241,7 @@ export function publicStatus(e: Entrant, s: GiveawaySettings) {
     substack: e.substack,
     telegram: e.telegram,
     wordsUsed: e.wordsRedeemed.length,
+    bracketRounds: (e.bracketRounds || []).length,
     referralCount: e.referrals.length,
     breakdown: b,
     level: current,

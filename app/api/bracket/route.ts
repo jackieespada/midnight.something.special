@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
   getBracketSettings, getTallies, computeBracket, saveBallot, getBallot, clearTallyCache,
 } from "@/lib/bracket";
+import { getSettings as getGiveawaySettings, getEntrant, saveEntrant, emailKeyFor, isOpen as giveawayIsOpen } from "@/lib/giveaway";
 
 export const dynamic = "force-dynamic";
 
@@ -67,5 +68,28 @@ export async function POST(req: Request) {
   const existing = (await getBallot(r, body.voterId)) || {};
   await saveBallot(r, body.voterId, { ...existing, ...picks });
   clearTallyCache();
-  return NextResponse.json({ ok: true });
+
+  // Optional: link the vote to a giveaway entry for +1 entry per round.
+  let giveaway: string | null = null;
+  const email = (body.email || "").toString().trim();
+  if (email.includes("@")) {
+    const gs = await getGiveawaySettings();
+    if (!giveawayIsOpen(gs)) {
+      giveaway = "closed";
+    } else {
+      const e = await getEntrant(await emailKeyFor(email));
+      if (!e) {
+        giveaway = "not-entered";
+      } else if (e.disqualified) {
+        giveaway = "ineligible";
+      } else if ((e.bracketRounds || []).includes(r)) {
+        giveaway = "already";
+      } else {
+        e.bracketRounds = [...(e.bracketRounds || []), r];
+        await saveEntrant(e);
+        giveaway = "added";
+      }
+    }
+  }
+  return NextResponse.json({ ok: true, giveaway });
 }

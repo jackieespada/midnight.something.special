@@ -36,7 +36,7 @@ export function defaultBracket(): BracketSettings {
       "Love Actually",
       "Miracle on 34th Street",
       "The Holiday",
-      "Jingle All the Way",
+      "Die Hard",
       "The Muppet Christmas Carol",
       "White Christmas",
       "This Christmas",

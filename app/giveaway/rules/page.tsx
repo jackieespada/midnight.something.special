@@ -47,7 +47,7 @@ export default function GiveawayRules() {
 
         <h2 style={S.h2}>4. How to enter</h2>
         <p>Fill out the free entry form at jackieespada.com/giveaway for one (1) entry. Limit one entry form per person and per email address. Using multiple emails, fake identities, or automated tools will disqualify you.</p>
-        <p>Optional free bonus entries: +1 for subscribing free to Jackie's Substack; +1 for joining Jackie's Telegram group; +1 for each secret word announced on a live show during the entry period and entered on the giveaway page (up to 5); and +2 for each new eligible person who enters using your referral link (up to 10 bonus entries). Bonus entries for Substack and Telegram are based on your honest confirmation and may be checked. No bonus entries are given for purchases, tips, song requests, memberships, reviews, or any other payment.</p>
+        <p>Optional free bonus entries: +1 for subscribing free to Jackie's Substack; +1 for joining Jackie's Telegram group; +1 for each secret word announced on a live show during the entry period and entered on the giveaway page (up to 5); +1 for each round of the Christmas Movie Bracket you vote in during the entry period, using the same email; and +2 for each new eligible person who enters using your referral link (up to 10 bonus entries). Bonus entries for Substack and Telegram are based on your honest confirmation and may be checked. No bonus entries are given for purchases, tips, song requests, memberships, reviews, or any other payment.</p>
 
         <h2 style={S.h2}>5. Prizes</h2>
         <ul>{i.prizes.map((p, n) => <li key={n}>{p}</li>)}</ul>

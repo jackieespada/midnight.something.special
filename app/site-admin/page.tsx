@@ -456,7 +456,7 @@ type GEntrant = {
   emailKey: string; email: string; name: string; nickname: string; refCode: string; substack: boolean; telegram: boolean;
   telegramName?: string; substackChecked?: boolean; telegramChecked?: boolean;
   wordsRedeemed: string[]; referrals: string[]; bonus: number; disqualified?: boolean; createdAt: number;
-  breakdown: { base: number; substack: number; telegram: number; words: number; referrals: number; bonus: number; total: number };
+  breakdown: { base: number; substack: number; telegram: number; words: number; referrals: number; bracket: number; bonus: number; total: number };
 };
 
 function FactCheck({ label, detail, claimed, checked, onSet }: {
@@ -593,7 +593,7 @@ function GiveawayAdmin() {
         <div key={e.emailKey} style={{ ...styles.row, flexDirection: "column", alignItems: "flex-start", opacity: e.disqualified ? 0.5 : 1 }}>
           <div style={{ fontWeight: 700 }}>{e.breakdown.total} entries · {e.nickname} <span style={{ fontWeight: 400, color: "#c2a488" }}>({e.name}, {e.email})</span></div>
           <div style={{ fontSize: 12, color: "#c2a488", marginTop: 4 }}>
-            base 1 · substack {e.breakdown.substack} · telegram {e.breakdown.telegram} · words {e.breakdown.words} · friends {e.breakdown.referrals} · bonus {e.breakdown.bonus}
+            base 1 · substack {e.breakdown.substack} · telegram {e.breakdown.telegram} · words {e.breakdown.words} · friends {e.breakdown.referrals} · bracket {e.breakdown.bracket} · bonus {e.breakdown.bonus}
             {" · "}joined {new Date(e.createdAt).toLocaleString()}
           </div>
           <FactCheck

@@ -11,8 +11,9 @@ type Status = {
   substack: boolean;
   telegram: boolean;
   wordsUsed: number;
+  bracketRounds: number;
   referralCount: number;
-  breakdown: { base: number; substack: number; telegram: number; words: number; referrals: number; bonus: number; total: number };
+  breakdown: { base: number; substack: number; telegram: number; words: number; referrals: number; bracket: number; bonus: number; total: number };
   level: Level;
   nextLevel: Level | null;
   disqualified: boolean;
@@ -297,6 +298,14 @@ export default function GiveawayPage() {
             {wordMsg && <div style={{ ...S.small, marginLeft: 34, color: wordMsg.startsWith("🎉") ? "#2ecc71" : "#ff8a8a" }}>{wordMsg}</div>}
 
             <div style={S.quest}>
+              <Check done={status.bracketRounds > 0} />
+              <span style={S.qText}>
+                Vote in the <a href="/bracket" style={S.link}>Christmas Movie Bracket</a> (+1 each round)
+              </span>
+              <span style={S.pts}>+{status.breakdown.bracket}</span>
+            </div>
+
+            <div style={S.quest}>
               <Check done={status.referralCount >= MAX_FRIENDS} />
               <span style={S.qText}>Bring a friend: +2 each ({status.referralCount}/{MAX_FRIENDS} friends)</span>
               <span style={S.pts}>+{status.breakdown.referrals}</span>
@@ -386,6 +395,7 @@ export default function GiveawayPage() {
           <div style={S.how}><b>+1</b> Subscribe free on Substack</div>
           <div style={S.how}><b>+1</b> Join the Telegram group</div>
           <div style={S.how}><b>+1</b> Each secret word said on a live show (up to 5)</div>
+          <div style={S.how}><b>+1</b> Each round you vote in the <a href="/bracket" style={S.link}>Christmas Movie Bracket</a></div>
           <div style={S.how}><b>+2</b> Each friend who enters with your link (up to 5 friends)</div>
           <p style={S.small}>
             No purchase necessary. Buying something, tipping, or being a VIP never adds entries. US residents 18+.
