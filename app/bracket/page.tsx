@@ -192,7 +192,7 @@ export default function BracketPage() {
               <div style={S.roundHead}>
                 <span>{r.name}</span>
                 <span style={S.roundDates}>
-                  {r.status === "open" ? "🟢 Voting now" : r.status === "closed" ? "Done" : `Opens ${dateET(r.opensAt)}`}
+                  {r.status === "open" ? "🟢 Voting now" : r.status === "closed" ? "Done" : `Opens ${dateET(r.opensAt + 60000)}`}
                   {" · "}ends {dateET(r.endsAt)}
                 </span>
               </div>
@@ -274,7 +274,7 @@ const S: Record<string, React.CSSProperties> = {
   },
   roundHead: { display: "flex", justifyContent: "space-between", gap: 10, fontWeight: 700, fontSize: 14, marginBottom: 8, flexWrap: "wrap" },
   roundDates: { fontWeight: 400, fontSize: 12, color: "#cfe3d2" },
-  grid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 8 },
+  grid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 8 },
   mini: { borderRadius: 10, overflow: "hidden", border: "1px solid rgba(255,255,255,.12)" },
   miniRow: { display: "flex", gap: 8, alignItems: "center", padding: "7px 10px", fontSize: 13, background: "rgba(0,0,0,.22)" },
   won: { background: "rgba(244,196,48,.22)", fontWeight: 700 },
