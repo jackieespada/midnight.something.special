@@ -33,14 +33,14 @@ export function defaultBracket(): BracketSettings {
       "A Christmas Story",
       "The Santa Clause",
       "National Lampoon's Christmas Vacation",
-      "Love Actually",
+      "Rudolph the Red-Nosed Reindeer (1964)",
       "Miracle on 34th Street",
-      "The Holiday",
+      "The Nightmare Before Christmas",
       "Die Hard",
       "The Muppet Christmas Carol",
       "White Christmas",
       "This Christmas",
-      "The Preacher's Wife",
+      "Jingle All the Way",
     ],
     opensAt: ET("2026-12-01T05:00:00Z"),       // Dec 1, 12:00 AM ET
     roundEnds: [
