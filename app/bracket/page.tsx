@@ -385,8 +385,8 @@ const S: Record<string, React.CSSProperties> = {
   },
   tBox: { width: "100%", borderRadius: 8, overflow: "hidden", border: "1px solid rgba(255,255,255,.18)", background: "rgba(0,0,0,.35)" },
   tLive: { border: "1.5px solid #2ecc71", boxShadow: "0 0 10px rgba(46,204,113,.35)" },
-  tRow: { display: "flex", alignItems: "center", gap: 6, height: 26, padding: "0 8px", fontSize: 11.5 },
-  tName: { flex: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
+  tRow: { display: "flex", alignItems: "center", gap: 6, minHeight: 26, padding: "4px 8px", fontSize: 11.5, lineHeight: 1.25 },
+  tName: { flex: 1, whiteSpace: "normal", overflowWrap: "anywhere" },
   champSlot: {
     width: BOX_W + 20, textAlign: "center", padding: "10px 8px", borderRadius: 12,
     background: "linear-gradient(135deg, rgba(244,196,48,.25), rgba(230,57,70,.25))", border: "2px solid #f4c430",
