@@ -36,6 +36,7 @@ export default function DjPage() {
   const [manualName, setManualName] = useState("");
   const [manualMessage, setManualMessage] = useState("");
   const [manualVideoUrl, setManualVideoUrl] = useState("");
+  const [manualAmount, setManualAmount] = useState("");
   const [manualError, setManualError] = useState("");
 
   const [copyLabel, setCopyLabel] = useState("Copy setlist");
@@ -238,7 +239,7 @@ export default function DjPage() {
     const res = await fetch(`${apiPrefix}/manual-add`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: manualTitle, artist: manualArtist, name: manualName, message: manualMessage, videoUrl: manualVideoUrl }),
+      body: JSON.stringify({ title: manualTitle, artist: manualArtist, name: manualName, message: manualMessage, videoUrl: manualVideoUrl, amount: manualAmount }),
     });
     const data = await res.json();
     if (!res.ok) {
@@ -250,6 +251,7 @@ export default function DjPage() {
     setManualName("");
     setManualMessage("");
     setManualVideoUrl("");
+    setManualAmount("");
     load();
   }
 
@@ -817,6 +819,22 @@ export default function DjPage() {
         <input style={{ ...inputStyle, marginTop: 8 }} value={manualName} onChange={(e) => setManualName(e.target.value)} placeholder="Name (optional)" />
         <input style={{ ...inputStyle, marginTop: 8 }} value={manualMessage} onChange={(e) => setManualMessage(e.target.value)} placeholder="Message to read (optional)" />
         <input style={{ ...inputStyle, marginTop: 8 }} value={manualVideoUrl} onChange={(e) => setManualVideoUrl(e.target.value)} placeholder="Video link (optional)" />
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
+          <span style={{ fontWeight: 700, color: "var(--gold)" }}>$</span>
+          <input
+            style={{ ...inputStyle, marginTop: 0 }}
+            type="number"
+            min={0}
+            step="0.01"
+            inputMode="decimal"
+            value={manualAmount}
+            onChange={(e) => setManualAmount(e.target.value)}
+            placeholder="Amount they paid (optional, e.g. Rumble tip or Venmo)"
+          />
+        </div>
+        <div style={{ fontSize: 11.5, color: "var(--ink-dim)", marginTop: 4 }}>
+          Add an amount and it shows on screen and sorts into the queue like a paid boost.
+        </div>
         <button style={ghostBtnStyle} onClick={addManual}>
           Add to queue
         </button>
