@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
-import { ShowId, getState, setState, MAX_QUEUE, MAX_PER_PERSON, PollResult } from "./state";
+import { ShowId, getState, setState, MAX_QUEUE, MAX_PER_PERSON, PollResult, insertTippedRequest } from "./state";
 
 export function makeId(): string {
   return Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -84,6 +84,10 @@ export function manualAddHandler(showId: ShowId) {
     const name = (body.name || "").toString().trim();
     const message = (body.message || "").toString().trim().slice(0, 200);
     const videoUrl = (body.videoUrl || "").toString().trim().slice(0, 500);
+    // Optional: an amount they paid somewhere else (Rumble tip, Venmo, Cash App...).
+    // It is shown on screen and sorts the request like a paid boost.
+    const amount = Number(body.amount);
+    const tipCents = Number.isFinite(amount) && amount > 0 ? Math.min(Math.round(amount * 100), 100000) : 0;
 
     if (!title || !artist) {
       return NextResponse.json({ error: "title and artist are required" }, { status: 400 });
@@ -91,11 +95,11 @@ export function manualAddHandler(showId: ShowId) {
 
     const state = await getState(showId);
 
-    if (state.queue.length >= MAX_QUEUE) {
+    if (!tipCents && state.queue.length >= MAX_QUEUE) {
       return NextResponse.json({ error: "Queue is at the cap already." }, { status: 400 });
     }
 
-    state.queue.push({
+    const item = {
       id: makeId(),
       title,
       artist,
@@ -103,7 +107,10 @@ export function manualAddHandler(showId: ShowId) {
       message: message || undefined,
       videoUrl: videoUrl || undefined,
       ts: Date.now(),
-    });
+      ...(tipCents ? { tipped: true, tipCents } : {}),
+    };
+    if (tipCents) state.queue = insertTippedRequest(state.queue, item);
+    else state.queue.push(item);
     await setState(showId, state);
 
     return NextResponse.json({ ok: true });
@@ -150,6 +157,7 @@ export function advanceHandler(showId: ShowId) {
       videoUrl: next.videoUrl,
           vip: next.vip,
       founding: next.founding,
+      tipCents: next.tipCents,
     };
     await setState(showId, state);
 

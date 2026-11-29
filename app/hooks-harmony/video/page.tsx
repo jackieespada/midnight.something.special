@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { ShowState } from "../../../lib/state";
+import { formatTip } from "../../../lib/format";
 
 export default function HooksHarmonyVideoScenePage() {
   const [state, setState] = useState<ShowState | null>(null);
@@ -21,12 +22,13 @@ export default function HooksHarmonyVideoScenePage() {
   const nowPlayingText = state?.nowPlaying
     ? `NOW PLAYING: ${state.nowPlaying.title} — ${state.nowPlaying.artist}` +
       (state.nowPlaying.name ? ` (req. ${state.nowPlaying.name})` : "") +
+      (formatTip(state.nowPlaying.tipCents) ? ` 💸 ${formatTip(state.nowPlaying.tipCents)}` : "") +
       (state.nowPlaying.message ? ` — "${state.nowPlaying.message}"` : "")
     : null;
   const tickerText = [
     nowPlayingText,
     state?.lastPlayed ? `LAST PLAYED: ${state.lastPlayed.title} — ${state.lastPlayed.artist}` : null,
-    upNext ? `UP NEXT: ${upNext.title} — ${upNext.artist}` : "UP NEXT: —",
+    upNext ? `UP NEXT: ${upNext.title} — ${upNext.artist}${formatTip(upNext.tipCents) ? ` 💸 ${formatTip(upNext.tipCents)}` : ""}` : "UP NEXT: —",
   ]
     .filter(Boolean)
     .join("      •      ");
