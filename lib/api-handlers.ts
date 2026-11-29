@@ -150,6 +150,7 @@ export function advanceHandler(showId: ShowId) {
       videoUrl: next.videoUrl,
           vip: next.vip,
       founding: next.founding,
+      tipCents: next.tipCents,
     };
     await setState(showId, state);
 

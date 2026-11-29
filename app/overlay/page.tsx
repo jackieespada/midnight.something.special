@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import type { ShowState } from "../../lib/state";
+import { formatTip } from "../../lib/format";
 
 // Set this to your real request page URL once deployed, e.g.
 // https://midnightsomethingspecial.vercel.app/request
@@ -80,6 +81,9 @@ export default function OverlayPage() {
                     {state?.nowPlaying?.vip && <div style={vipBadgeStyle}>{state.nowPlaying.founding ? "★ FOUNDING VIP REQUEST" : "★ VIP REQUEST"}</div>}
           <div style={{ fontWeight: 700, fontSize: 30, lineHeight: 1.15, color: "#fff" }}>{state?.nowPlaying?.title || "—"}</div>
           <div style={{ color: "#e7c9a8", fontSize: 20, marginTop: 6 }}>{state?.nowPlaying?.artist || ""}</div>
+          {formatTip(state?.nowPlaying?.tipCents) && (
+            <div style={tipBadgeStyle}>💸 {formatTip(state?.nowPlaying?.tipCents)} request</div>
+          )}
           {state?.nowPlaying?.name && (
             <div style={{ color: "var(--gold)", fontSize: 15, marginTop: 6 }}>requested by {state.nowPlaying.name}</div>
           )}
@@ -100,6 +104,7 @@ export default function OverlayPage() {
             <div style={miniTagStyle}>Up next</div>
                         {upNext?.vip && <div style={{ ...vipBadgeStyle, fontSize: 12, marginTop: 4, marginBottom: 2 }}>{upNext.founding ? "★ FOUNDING VIP" : "★ VIP"}</div>}
             <div style={miniTitleStyle}>{upNext?.title || "—"}</div>
+            {formatTip(upNext?.tipCents) && <div style={{ ...miniArtistStyle, color: "var(--gold)", fontWeight: 700 }}>💸 {formatTip(upNext?.tipCents)}</div>}
             <div style={miniArtistStyle}>{upNext?.artist || ""}</div>
           </div>
         </div>
@@ -236,4 +241,16 @@ const miniArtistStyle: React.CSSProperties = {
   fontSize: 18,
   color: "#c9a98a",
   marginTop: 2,
+};
+
+const tipBadgeStyle: React.CSSProperties = {
+  display: "inline-block",
+  marginBottom: 8,
+  padding: "3px 12px",
+  borderRadius: 999,
+  fontSize: 14,
+  fontWeight: 800,
+  color: "#1a0f08",
+  background: "linear-gradient(90deg, #f4c430, #ffe08a)",
+  boxShadow: "0 0 12px rgba(244,196,48,.55)",
 };
