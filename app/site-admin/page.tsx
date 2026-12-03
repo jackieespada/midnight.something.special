@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { LinkItem, CalendarEntry, AffiliateItem, Suggestion, Supporter } from "@/lib/site-state";
 import { supporterIsFounding } from "@/lib/founding";
 
-type Tab = "profile" | "links" | "calendar" | "affiliates" | "suggestions" | "supporters" | "giveaway" | "bracket";
+type Tab = "profile" | "links" | "calendar" | "affiliates" | "suggestions" | "supporters" | "vip" | "giveaway" | "bracket";
 
 function newId() {
   return Math.random().toString(36).slice(2, 10);
@@ -130,7 +130,7 @@ export default function SiteAdminPage() {
         <p style={styles.sub}>Edit everything on jackieespada.com — changes save instantly.</p>
 
         <div style={styles.tabs}>
-          {(["profile", "links", "calendar", "affiliates", "suggestions", "supporters", "giveaway", "bracket"] as Tab[]).map((t) => (
+          {(["profile", "links", "calendar", "affiliates", "suggestions", "supporters", "vip", "giveaway", "bracket"] as Tab[]).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -142,6 +142,7 @@ export default function SiteAdminPage() {
               {t === "affiliates" && "Shop My Favorites"}
               {t === "suggestions" && `Suggestions${suggestions.filter((s) => !s.read).length ? ` (${suggestions.filter((s) => !s.read).length})` : ""}`}
               {t === "supporters" && `Supporters${supporters.length ? ` (${supporters.length})` : ""}`}
+              {t === "vip" && "VIP Picks"}
               {t === "giveaway" && "Giveaway"}
               {t === "bracket" && "Movie Bracket"}
             </button>
@@ -165,6 +166,7 @@ export default function SiteAdminPage() {
         {tab === "suggestions" && (
           <SuggestionsList suggestions={suggestions} onRead={markRead} onDelete={deleteSuggestion} />
         )}
+        {tab === "vip" && <VipPicksAdmin />}
         {tab === "giveaway" && <GiveawayAdmin />}
         {tab === "bracket" && <BracketAdmin />}
         {tab === "supporters" && (
@@ -441,6 +443,121 @@ function SupporterRow({
           <button style={styles.removeBtn} onClick={() => onDelete(s.id)}>Delete</button>
         </div>
       )}
+    </div>
+  );
+}
+
+// ---------- VIP Picks ----------
+type VipLog = { email: string; title: string; artist: string; name?: string; show: string; ts: number };
+type VipLookup = { email: string; used: number; left: number; limit: number; member: string | null; memberError?: string };
+
+function VipPicksAdmin() {
+  const [log, setLog] = useState<VipLog[]>([]);
+  const [limit, setLimit] = useState(3);
+  const [email, setEmail] = useState("");
+  const [found, setFound] = useState<VipLookup | null>(null);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function loadLog() {
+    const data = await fetch("/api/site/vip-admin", { cache: "no-store" }).then((r) => r.json());
+    setLog(data.log || []);
+    if (data.limit) setLimit(data.limit);
+  }
+  useEffect(() => { loadLog(); }, []);
+
+  async function lookup(e?: string) {
+    const target = (e ?? email).trim();
+    if (!target) return;
+    setEmail(target);
+    setBusy(true);
+    setNote("");
+    const data = await fetch(`/api/site/vip-admin?email=${encodeURIComponent(target)}`, { cache: "no-store" }).then((r) => r.json());
+    setFound(data);
+    setBusy(false);
+  }
+
+  async function setUsed(used: number) {
+    if (!found) return;
+    setBusy(true);
+    const data = await fetch("/api/site/vip-admin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: found.email, used }),
+    }).then((r) => r.json());
+    setBusy(false);
+    if (data.error) { setNote(data.error); return; }
+    setFound({ ...found, used: data.used, left: data.left });
+    setNote(`Saved. ${found.email} now has ${data.left} of ${data.limit} picks left this month.`);
+  }
+
+  // Count how many times each email sent each song this month, to flag double sends.
+  const counts: Record<string, number> = {};
+  log.forEach((e) => {
+    const k = `${e.email}|${e.title.toLowerCase()}|${e.artist.toLowerCase()}`;
+    counts[k] = (counts[k] || 0) + 1;
+  });
+
+  return (
+    <div>
+      <p style={{ color: "#c2a488", fontSize: 13, marginBottom: 14 }}>
+        VIP and Producer members get {limit} priority requests a month (they reset on the 1st). If someone
+        used a pick by accident, look them up and give it back. Sending the exact same song twice in one night
+        no longer uses a second pick.
+      </p>
+
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
+        <input
+          style={styles.input}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && lookup()}
+          placeholder="Member's email"
+        />
+        <button style={styles.saveBtn} onClick={() => lookup()} disabled={busy}>{busy ? "Checking..." : "Look up"}</button>
+      </div>
+
+      {found && (
+        <div style={{ ...styles.row, flexDirection: "column", alignItems: "flex-start", gap: 8 }}>
+          <div style={{ fontSize: 14, fontWeight: 700 }}>
+            {found.email} {found.member ? `[${found.member.toUpperCase()}]` : ""}
+          </div>
+          {!found.member && found.memberError && (
+            <div style={{ fontSize: 12.5, color: "#e88a8a" }}>Heads up: {found.memberError}</div>
+          )}
+          <div style={{ fontSize: 14 }}>
+            Used <b>{found.used}</b> of {found.limit} this month · <b>{found.left}</b> left
+          </div>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <button style={styles.saveBtn} onClick={() => setUsed(found.used - 1)} disabled={busy || found.used <= 0}>Give 1 pick back</button>
+            <button style={styles.addBtn} onClick={() => setUsed(found.used + 1)} disabled={busy}>Use 1 pick</button>
+            <button style={styles.addBtn} onClick={() => setUsed(0)} disabled={busy || found.used === 0}>Reset to {found.limit} left</button>
+          </div>
+        </div>
+      )}
+      {note && <div style={{ ...styles.flash, marginTop: 10 }}>{note}</div>}
+
+      <h3 style={{ fontSize: 15, margin: "22px 0 8px" }}>This month's priority requests</h3>
+      {log.length === 0 && (
+        <p style={{ color: "#c2a488", fontSize: 13 }}>
+          None logged yet. (Requests sent before this update aren't in the list, but you can still look anyone up by email.)
+        </p>
+      )}
+      {log.map((e, i) => {
+        const dupe = counts[`${e.email}|${e.title.toLowerCase()}|${e.artist.toLowerCase()}`] > 1;
+        return (
+          <div key={i} style={{ ...styles.row, justifyContent: "space-between", flexWrap: "wrap" }}>
+            <div style={{ fontSize: 13 }}>
+              <b>{e.title}</b> - {e.artist}
+              {dupe && <span style={{ color: "#e8a13c" }}> · sent more than once</span>}
+              <div style={{ color: "#c2a488", fontSize: 12, marginTop: 2 }}>
+                {e.name ? `${e.name} · ` : ""}{e.email} · {e.show === "hooks-harmony" ? "H+H" : "MSS"} · {new Date(e.ts).toLocaleString()}
+              </div>
+            </div>
+            <button style={styles.addBtn} onClick={() => lookup(e.email)}>Fix picks</button>
+          </div>
+        );
+      })}
     </div>
   );
 }
