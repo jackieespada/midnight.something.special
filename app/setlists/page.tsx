@@ -82,7 +82,7 @@ export default function SetlistsPage() {
 
         {latest && !term && (
           <div style={{ ...st.card, borderColor: "var(--gold)" }}>
-            <div style={st.kicker}>LAST NIGHT'S SETLIST</div>
+            <div style={st.kicker}>LATEST SETLIST</div>
             <div style={st.date}>{prettyDate(latest.date)} · {latest.songs.length} songs</div>
             <ol style={st.list}>
               {latest.songs.map((s, i) => (
