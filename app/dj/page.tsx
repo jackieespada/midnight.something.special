@@ -1,5 +1,6 @@
 "use client";
 
+import EpisodeEditor from "@/components/EpisodeEditor";
 import { useEffect, useState, useRef } from "react";
 import type { ShowState, Request as QueuedRequest } from "../../lib/state";
 
@@ -876,32 +877,15 @@ export default function DjPage() {
             <summary style={summaryStyle}>Past setlists ({state.episodes.length})</summary>
             <div style={{ marginTop: 12 }}>
               {state.episodes.map((ep, i) => (
-                <details key={i} style={{ marginBottom: 10 }}>
-                  <summary style={{ cursor: "pointer", fontSize: 13, color: "var(--gold)" }}>
-                    {ep.date} ({ep.songs.length} songs)
-                  </summary>
-                  <ol style={{ margin: "8px 0", paddingLeft: 20, fontSize: 13, color: "var(--ink-dim)" }}>
-                    {ep.songs.map((s, j) => (
-                      <li key={j}>
-                        {s.title} — {s.artist}
-                      </li>
-                    ))}
-                  </ol>
-                  <button
-                    style={{
-                      background: "transparent",
-                      border: "1px solid var(--gold)",
-                      color: "var(--gold)",
-                      borderRadius: 8,
-                      padding: "3px 8px",
-                      fontSize: 11,
-                      cursor: "pointer",
-                    }}
-                    onClick={() => downloadSetlistPdf(ep.date, ep.songs)}
-                  >
-                    ⬇ PDF
-                  </button>
-                </details>
+                <EpisodeEditor
+                  key={`${show}-${ep.date}-${i}-${state.episodes.length}`}
+                  ep={ep}
+                  index={i}
+                  show={show}
+                  apiPrefix={apiPrefix}
+                  onSaved={load}
+                  onPdf={() => downloadSetlistPdf(ep.date, ep.songs)}
+                />
               ))}
             </div>
           </details>

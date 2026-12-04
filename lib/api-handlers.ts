@@ -495,3 +495,32 @@ export function tipCheckoutHandler(showId: ShowId) {
     return NextResponse.json({ url: session.url });
   };
 }
+
+// DJ-only: fix an archived setlist (titles, requesters, video links, remove
+// songs) and choose whether it shows on the public setlist page.
+export function episodeEditHandler(showId: ShowId) {
+  return async function POST(req: Request) {
+    const body = await req.json();
+    const index = Number(body.index);
+    const state = await getState(showId);
+    const ep = state.episodes[index];
+    if (!ep || ep.date !== body.date) {
+      return NextResponse.json({ error: "That setlist changed. Refresh and try again." }, { status: 409 });
+    }
+    if (Array.isArray(body.songs)) {
+      ep.songs = body.songs
+        .map((x: any) => ({
+          title: String(x.title || "").trim().slice(0, 200),
+          artist: String(x.artist || "").trim().slice(0, 200),
+          name: String(x.name || "").trim().slice(0, 60) || undefined,
+          videoUrl: String(x.videoUrl || "").trim().slice(0, 500) || undefined,
+          message: x.message ? String(x.message).slice(0, 200) : undefined,
+          ts: Number(x.ts) || Date.now(),
+        }))
+        .filter((x: any) => x.title || x.artist);
+    }
+    if (typeof body.published === "boolean") ep.published = body.published;
+    await setState(showId, state);
+    return NextResponse.json({ ok: true, state });
+  };
+}
