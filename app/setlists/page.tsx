@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 type Played = { title: string; artist: string; name?: string; videoUrl?: string; ts?: number };
-type Episode = { date: string; songs: Played[]; published?: boolean };
+type Episode = { date: string; songs: Played[]; published?: boolean; theme?: string; episodeUrl?: string };
 type ShowKey = "mss" | "hh";
 
 const SHOWS: Record<ShowKey, { label: string; api: string }> = {
@@ -92,7 +92,7 @@ export default function SetlistsPage() {
         {latest && !term && (
           <div style={{ ...st.card, borderColor: "var(--gold)" }}>
             <div style={st.kicker}>LATEST SETLIST</div>
-            <div style={st.date}>{prettyDate(latest.date)} · {latest.songs.length} songs</div>
+            <div style={st.date}>{prettyDate(latest.date)}{latest.theme ? ` · ${latest.theme}` : ""} · {latest.songs.length} songs</div>
             <ol style={st.list}>
               {latest.songs.map((s, i) => (
                 <li key={i} style={st.li}>
@@ -101,6 +101,7 @@ export default function SetlistsPage() {
                 </li>
               ))}
             </ol>
+            {latest.episodeUrl && <a href={latest.episodeUrl} target="_blank" rel="noopener noreferrer" style={st.watch}>Watch the full episode ▶</a>}
           </div>
         )}
 
@@ -135,7 +136,7 @@ export default function SetlistsPage() {
             {filtered.map((ep, i) => (
               <details key={ep.date + i} style={st.card} open={!!term}>
                 <summary style={st.summary}>
-                  {prettyDate(ep.date)} <span style={st.dim}>({ep.songs.length} songs)</span>
+                  {prettyDate(ep.date)}{ep.theme ? ` · ${ep.theme}` : ""} <span style={st.dim}>({ep.songs.length} songs)</span>
                 </summary>
                 <ol style={st.list}>
                   {ep.songs.map((s, j) => (
@@ -145,6 +146,7 @@ export default function SetlistsPage() {
                     </li>
                   ))}
                 </ol>
+                {ep.episodeUrl && <a href={ep.episodeUrl} target="_blank" rel="noopener noreferrer" style={st.watch}>Watch the full episode ▶</a>}
               </details>
             ))}
           </>
@@ -174,6 +176,7 @@ const st: Record<string, React.CSSProperties> = {
   li: { fontSize: 14, marginBottom: 5, lineHeight: 1.4 },
   dim: { color: "var(--ink-dim)" },
   req: { color: "var(--live)", fontSize: 12.5 },
+  watch: { display: "inline-block", marginTop: 10, color: "var(--gold)", fontWeight: 700, fontSize: 13.5, textDecoration: "none" },
   stats: { color: "var(--ink-dim)", fontSize: 13, margin: "6px 0 10px" },
   input: { width: "100%", padding: "11px 14px", borderRadius: 12, border: "1px solid var(--wire)", background: "#150d09", color: "var(--ink)", fontSize: 14, marginBottom: 14 },
   cta: { display: "block", textAlign: "center", marginTop: 24, padding: "13px 18px", borderRadius: 999, background: "var(--gold)", color: "#1a0f08", fontWeight: 700, textDecoration: "none" },

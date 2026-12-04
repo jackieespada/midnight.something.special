@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 type Played = { title: string; artist: string; name?: string; message?: string; videoUrl?: string; ts: number };
-type Ep = { date: string; songs: Played[]; published?: boolean };
+type Ep = { date: string; songs: Played[]; published?: boolean; theme?: string; episodeUrl?: string };
 
 const SHOW_NAMES: Record<string, string> = {
   "midnight-something-special": "The Midnight Something Special",
@@ -37,10 +37,14 @@ export default function EpisodeEditor({
 }) {
   const [editing, setEditing] = useState(false);
   const [songs, setSongs] = useState<Played[]>(ep.songs);
+  const [theme, setTheme] = useState(ep.theme || "");
+  const isHH = show === "hooks-harmony";
+  const [epUrl, setEpUrl] = useState(ep.episodeUrl || "");
+  const [date, setDate] = useState(ep.date);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function save(payload: { songs?: Played[]; published?: boolean }) {
+  async function save(payload: { songs?: Played[]; published?: boolean; theme?: string; episodeUrl?: string; newDate?: string }) {
     setBusy(true);
     const res = await fetch(`${apiPrefix}/episode-edit`, {
       method: "POST",
@@ -62,25 +66,27 @@ export default function EpisodeEditor({
   async function copyPost() {
     const showName = SHOW_NAMES[show] || "the show";
     const title = `Last Week on ${showName} (${prettyDate(ep.date)})`;
+    const themeLine = isHH && ep.theme ? `This week's theme: ${ep.theme}` : "";
     const intro = "Here's everything we played. Tap any song to watch it again.";
     const outro = "Want your song on the next one? Send it in at jackieespada.com/request";
+    const watch = ep.episodeUrl ? "Watch the full episode" : "";
     const missing = ep.songs.filter((s) => !s.videoUrl).length;
 
     const html =
-      `<h2>${esc(title)}</h2><p>${esc(intro)}</p><ol>` +
+      `<h2>${esc(title)}</h2>${themeLine ? `<p><strong>${esc(themeLine)}</strong></p>` : ""}<p>${esc(intro)}</p><ol>` +
       ep.songs
         .map((s) => {
           const song = s.videoUrl ? `<a href="${esc(s.videoUrl)}">${esc(s.title)}</a>` : esc(s.title);
           return `<li>${song} by ${esc(s.artist)}${s.name ? ` (requested by ${esc(s.name)})` : ""}</li>`;
         })
         .join("") +
-      `</ol><p>${esc(outro)}</p>`;
+      `</ol>${watch ? `<p><a href="${esc(ep.episodeUrl!)}">${watch} ▶</a></p>` : ""}<p>${esc(outro)}</p>`;
     const text =
-      `${title}\n\n${intro}\n\n` +
+      `${title}\n\n${themeLine ? themeLine + "\n\n" : ""}${intro}\n\n` +
       ep.songs
         .map((s, i) => `${i + 1}. ${s.title} by ${s.artist}${s.name ? ` (requested by ${s.name})` : ""}${s.videoUrl ? `\n   ${s.videoUrl}` : ""}`)
         .join("\n") +
-      `\n\n${outro}`;
+      `${watch ? `\n\n${watch}: ${ep.episodeUrl}` : ""}\n\n${outro}`;
 
     try {
       await navigator.clipboard.write([
@@ -111,9 +117,15 @@ export default function EpisodeEditor({
   return (
     <details style={{ marginBottom: 12 }}>
       <summary style={{ cursor: "pointer", fontSize: 13, color: "var(--gold)" }}>
-        {ep.date} ({ep.songs.length} songs){ep.published ? " · on site" : ""}
+        {ep.date}{isHH && ep.theme ? ` · ${ep.theme}` : ""} ({ep.songs.length} songs){ep.published ? " · on site" : ""}
       </summary>
 
+      {!editing && !ep.episodeUrl && (
+        <div style={{ fontSize: 12, color: "#e88a8a", marginTop: 6 }}>No full episode link yet.</div>
+      )}
+      {!editing && isHH && !ep.theme && (
+        <div style={{ fontSize: 12, color: "#e88a8a", marginTop: 6 }}>No theme yet. Tap Edit to add it.</div>
+      )}
       {!editing && (
         <ol style={{ margin: "8px 0", paddingLeft: 20, fontSize: 13, color: "var(--ink-dim)" }}>
           {ep.songs.map((s, j) => (
@@ -128,6 +140,13 @@ export default function EpisodeEditor({
 
       {editing && (
         <div style={{ margin: "10px 0" }}>
+          <div style={{ display: "flex", gap: 6, marginBottom: 6 }}>
+            <input type="date" style={{ ...input, width: 160 }} value={date} onChange={(e) => setDate(e.target.value)} />
+            <input style={input} value={epUrl} onChange={(e) => setEpUrl(e.target.value)} placeholder="Full episode link (YouTube or Rumble)" />
+          </div>
+          {isHH && (
+            <input style={{ ...input, marginBottom: 10 }} value={theme} onChange={(e) => setTheme(e.target.value)} placeholder="Theme of the week (e.g. 80s Slow Jams)" />
+          )}
           {songs.map((s, i) => (
             <div key={i} style={{ border: "1px solid var(--wire)", borderRadius: 10, padding: 8, marginBottom: 8 }}>
               <div style={{ display: "flex", gap: 6, marginBottom: 6 }}>
@@ -149,14 +168,14 @@ export default function EpisodeEditor({
         {editing ? (
           <>
             <button style={{ ...small, background: "var(--gold)", color: "#1a0f08" }} disabled={busy}
-              onClick={async () => { if (await save({ songs })) setEditing(false); }}>
+              onClick={async () => { if (await save({ songs, episodeUrl: epUrl, ...(isHH ? { theme } : {}), ...(date !== ep.date ? { newDate: date } : {}) })) setEditing(false); }}>
               {busy ? "Saving..." : "Save"}
             </button>
             <button style={small} onClick={() => { setSongs(ep.songs); setEditing(false); }}>Cancel</button>
           </>
         ) : (
           <>
-            <button style={small} onClick={() => { setSongs(ep.songs); setEditing(true); setNote(""); }}>Edit</button>
+            <button style={small} onClick={() => { setSongs(ep.songs); setTheme(ep.theme || ""); setEpUrl(ep.episodeUrl || ""); setDate(ep.date); setEditing(true); setNote(""); }}>Edit</button>
             <button style={small} onClick={copyPost}>Copy Substack post</button>
             <button style={small} onClick={onPdf}>⬇ PDF</button>
             <label style={{ fontSize: 12, color: "var(--ink-dim)", display: "flex", gap: 5, alignItems: "center" }}>

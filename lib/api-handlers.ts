@@ -297,7 +297,7 @@ export function newEpisodeHandler(showId: ShowId) {
 
     if (state.history.length > 0) {
       const date = new Date().toISOString().slice(0, 10);
-      state.episodes.unshift({ date, songs: state.history });
+      state.episodes.unshift({ date, songs: state.history, theme: state.theme || undefined });
     }
 
     state.history = [];
@@ -520,6 +520,12 @@ export function episodeEditHandler(showId: ShowId) {
         .filter((x: any) => x.title || x.artist);
     }
     if (typeof body.published === "boolean") ep.published = body.published;
+    if (typeof body.theme === "string") ep.theme = body.theme.trim().slice(0, 120) || undefined;
+    if (typeof body.episodeUrl === "string") ep.episodeUrl = body.episodeUrl.trim().slice(0, 500) || undefined;
+    if (typeof body.newDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.newDate)) {
+      ep.date = body.newDate;
+      state.episodes.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+    }
     await setState(showId, state);
     return NextResponse.json({ ok: true, state });
   };
