@@ -44,7 +44,7 @@ export default function EpisodeEditor({
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function save(payload: { songs?: Played[]; published?: boolean; theme?: string; episodeUrl?: string; newDate?: string }) {
+  async function save(payload: { delete?: boolean; songs?: Played[]; published?: boolean; theme?: string; episodeUrl?: string; newDate?: string }) {
     setBusy(true);
     const res = await fetch(`${apiPrefix}/episode-edit`, {
       method: "POST",
@@ -172,6 +172,16 @@ export default function EpisodeEditor({
               {busy ? "Saving..." : "Save"}
             </button>
             <button style={small} onClick={() => { setSongs(ep.songs); setEditing(false); }}>Cancel</button>
+            <button
+              style={{ ...small, borderColor: "#7a3a3a", color: "#e88a8a", marginLeft: "auto" }}
+              disabled={busy}
+              onClick={async () => {
+                if (!confirm(`Are you sure you want to delete the ${ep.date} setlist (${ep.songs.length} songs)? This can't be undone.`)) return;
+                if (await save({ delete: true })) setEditing(false);
+              }}
+            >
+              Delete setlist
+            </button>
           </>
         ) : (
           <>

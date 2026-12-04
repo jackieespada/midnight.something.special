@@ -507,6 +507,11 @@ export function episodeEditHandler(showId: ShowId) {
     if (!ep || ep.date !== body.date) {
       return NextResponse.json({ error: "That setlist changed. Refresh and try again." }, { status: 409 });
     }
+    if (body.delete === true) {
+      state.episodes.splice(index, 1);
+      await setState(showId, state);
+      return NextResponse.json({ ok: true, state });
+    }
     if (Array.isArray(body.songs)) {
       ep.songs = body.songs
         .map((x: any) => ({
