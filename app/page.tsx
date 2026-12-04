@@ -510,6 +510,10 @@ export default function LandingPage() {
               <span>🛍️ Shop My Favorites</span>
               <span>›</span>
             </a>
+            <a href="/setlists" style={styles.extraCard}>
+              <span>🎶 Setlist Archive (MSS + H+H)</span>
+              <span>›</span>
+            </a>
             {extraLinks.map((l) => (
               <a key={l.id} href={l.url} style={styles.extraCard}>
                 <span>{l.label}</span>
