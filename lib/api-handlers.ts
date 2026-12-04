@@ -501,8 +501,32 @@ export function tipCheckoutHandler(showId: ShowId) {
 export function episodeEditHandler(showId: ShowId) {
   return async function POST(req: Request) {
     const body = await req.json();
-    const index = Number(body.index);
     const state = await getState(showId);
+    // One-time bulk import of past setlists (e.g. from YouTube playlists).
+    if (Array.isArray(body.importEpisodes)) {
+      const clip = (x: unknown, n: number) => String(x || "").trim().slice(0, n) || undefined;
+      let added = 0;
+      for (const e of body.importEpisodes.slice(0, 200)) {
+        if (!e || !/^\d{4}-\d{2}-\d{2}$/.test(String(e.date)) || !Array.isArray(e.songs)) continue;
+        state.episodes.push({
+          date: String(e.date),
+          theme: clip(e.theme, 120),
+          episodeUrl: clip(e.episodeUrl, 500),
+          songs: e.songs.slice(0, 200).map((x: any, i: number) => ({
+            title: clip(x.title, 200) || "",
+            artist: clip(x.artist, 200) || "",
+            name: clip(x.name, 60),
+            videoUrl: clip(x.videoUrl, 500),
+            ts: i,
+          })),
+        });
+        added++;
+      }
+      state.episodes.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+      await setState(showId, state);
+      return NextResponse.json({ ok: true, added });
+    }
+    const index = Number(body.index);
     const ep = state.episodes[index];
     if (!ep || ep.date !== body.date) {
       return NextResponse.json({ error: "That setlist changed. Refresh and try again." }, { status: 409 });
