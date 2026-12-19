@@ -53,10 +53,16 @@ export default function HooksHarmonyOverlayPage() {
   const queueCount = state?.queue?.length ?? 0;
   const isOpen = state?.requestsOpen !== false && queueCount < MAX_QUEUE;
 
+  // Add ?bg=christmas to the overlay URL in OBS for the holiday background.
+  const [bgSrc, setBgSrc] = useState("/hooks-harmony-bg.webm");
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("bg") === "christmas") setBgSrc("/hooks-harmony-christmas-bg.webm");
+  }, []);
+
   return (
     <div style={{ ...hhTheme, width: "1920px", height: "1080px", position: "relative", background: "transparent", overflow: "hidden" }}>
-      <video autoPlay muted loop playsInline style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}>
-        <source src="/hooks-harmony-bg.webm" type="video/webm" />
+      <video key={bgSrc} autoPlay muted loop playsInline style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}>
+        <source src={bgSrc} type="video/webm" />
       </video>
 
       <div style={{ position: "absolute", inset: 0 }}>

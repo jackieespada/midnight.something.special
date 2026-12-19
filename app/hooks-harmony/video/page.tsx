@@ -1,11 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Snow } from "@/components/Festive";
 import type { ShowState } from "../../../lib/state";
 import { formatTip } from "../../../lib/format";
 
 export default function HooksHarmonyVideoScenePage() {
   const [state, setState] = useState<ShowState | null>(null);
+  // Add ?snow=1 to this scene's URL in OBS for falling snow over the jukebox.
+  const [snow, setSnow] = useState(false);
+  useEffect(() => {
+    setSnow(new URLSearchParams(window.location.search).get("snow") === "1");
+  }, []);
 
   useEffect(() => {
     async function load() {
@@ -43,6 +49,7 @@ export default function HooksHarmonyVideoScenePage() {
         alt=""
         style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
       />
+      {snow && <Snow />}
       <div
         style={{
           position: "absolute",
