@@ -37,6 +37,7 @@ const PROTECTED_PATHS = [
   "/api/site/vip-admin",
   "/api/giveaway/admin",
   "/api/bracket/admin",
+  "/api/brackets/admin",
   "/api/request-settings",
   "/api/hooks-harmony/request-settings",
   "/api/requests-open",

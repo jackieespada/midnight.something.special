@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import type { LinkItem, CalendarEntry, AffiliateItem, Suggestion, Supporter } from "@/lib/site-state";
 import { supporterIsFounding } from "@/lib/founding";
+import SongBracketAdmin from "@/components/SongBracketAdmin";
 
-type Tab = "profile" | "links" | "calendar" | "affiliates" | "suggestions" | "supporters" | "vip" | "giveaway" | "bracket";
+type Tab = "profile" | "links" | "calendar" | "affiliates" | "suggestions" | "supporters" | "vip" | "giveaway" | "bracket" | "love-songs";
 
 function newId() {
   return Math.random().toString(36).slice(2, 10);
@@ -130,7 +131,7 @@ export default function SiteAdminPage() {
         <p style={styles.sub}>Edit everything on jackieespada.com — changes save instantly.</p>
 
         <div style={styles.tabs}>
-          {(["profile", "links", "calendar", "affiliates", "suggestions", "supporters", "vip", "giveaway", "bracket"] as Tab[]).map((t) => (
+          {(["profile", "links", "calendar", "affiliates", "suggestions", "supporters", "vip", "giveaway", "bracket", "love-songs"] as Tab[]).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -145,6 +146,7 @@ export default function SiteAdminPage() {
               {t === "vip" && "VIP Picks"}
               {t === "giveaway" && "Giveaway"}
               {t === "bracket" && "Movie Bracket"}
+              {t === "love-songs" && "Love Song Bracket"}
             </button>
           ))}
         </div>
@@ -169,6 +171,7 @@ export default function SiteAdminPage() {
         {tab === "vip" && <VipPicksAdmin />}
         {tab === "giveaway" && <GiveawayAdmin />}
         {tab === "bracket" && <BracketAdmin />}
+        {tab === "love-songs" && <SongBracketAdmin slug="love-songs" />}
         {tab === "supporters" && (
           <SupportersList supporters={supporters} onDelete={deleteSupporter} onEdit={editSupporter} />
         )}

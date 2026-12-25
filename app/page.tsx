@@ -1,5 +1,6 @@
 "use client";
 
+import BracketBanner from "@/components/BracketBanner";
 import { useEffect, useState } from "react";
 import type { LinkItem, CalendarEntry, Supporter } from "@/lib/site-state";
 
@@ -270,24 +271,7 @@ export default function LandingPage() {
           )}
         </div>
 
-        <a
-          href="/giveaway"
-          style={{
-            display: "block",
-            marginTop: 30,
-            padding: "16px 18px",
-            borderRadius: 18,
-            textDecoration: "none",
-            color: "#fff",
-            textAlign: "center",
-            background: "linear-gradient(135deg, rgba(255,63,164,.85), rgba(178,75,255,.85))",
-            boxShadow: "0 0 30px rgba(255,63,164,.3)",
-          }}
-        >
-          <div style={{ fontSize: 12, letterSpacing: ".18em", fontWeight: 700 }}>FREE HOLIDAY GIVEAWAY</div>
-          <div style={{ fontSize: 20, fontWeight: 800, marginTop: 4 }}>🎁 12 Days of Christmas with Jackie</div>
-          <div style={{ fontSize: 13, marginTop: 4, opacity: 0.9 }}>Enter, earn bonus entries, and climb the leaderboard →</div>
-        </a>
+        <BracketBanner slug="love-songs" />
 
         <a
           href="/bracket"
@@ -304,7 +288,7 @@ export default function LandingPage() {
           }}
         >
           <div style={{ fontSize: 18, fontWeight: 800 }}>🎬 The Ultimate Christmas Movie Bracket</div>
-          <div style={{ fontSize: 13, marginTop: 4, opacity: 0.9 }}>Vote every round. Champion revealed Christmas morning →</div>
+          <div style={{ fontSize: 13, marginTop: 4, opacity: 0.9 }}>See which movie took the crown →</div>
         </a>
 
         <div style={styles.section}>
