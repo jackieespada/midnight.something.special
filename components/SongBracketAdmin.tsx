@@ -161,6 +161,8 @@ export default function SongBracketAdmin({ slug }: { slug: string }) {
       {!started && <p style={A.dim}>Every count shows up here once voting opens. Fans never see the championship votes early, but you do.</p>}
 
       <h3 style={A.h3}>Gift card drawing</h3>
+      <a href={`/site-admin/wheel/${slug}`} target="_blank" rel="noreferrer" style={{ ...A.go, ...A.big, display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", textDecoration: "none" }}>Open the prize wheel</a>
+      <p style={A.dim}>{finished ? "Ready to spin. Only a first name and last initial show up, so it's safe on stream." : `You can practice any time. The real spin turns on when the championship closes, ${nice(d.settings.closes[3])}.`}</p>
       {d.state.winner ? (
         <div style={A.hero}>
           <b style={{ fontSize: 22 }}>{d.state.winner.display}</b>
@@ -179,8 +181,14 @@ export default function SongBracketAdmin({ slug }: { slug: string }) {
         </div>
       ) : (
         <>
-          <button style={{ ...A.go, ...A.big, ...(finished ? {} : { opacity: 0.45 }) }} disabled={!finished || busy} onClick={() => post({ action: "draw" }, "We have a winner!")}>Draw the gift card winner</button>
-          <p style={A.dim}>{finished ? `${eligible.length} people, ${eligible.reduce((n, e) => n + e.rounds.length, 0)} entries. Only a first name and last initial show up, so it's safe on stream.` : `Turns on when the championship closes, ${nice(d.settings.closes[3])}.`}</p>
+          <p style={A.dim}>{eligible.length} {eligible.length === 1 ? "person" : "people"}, {eligible.reduce((n, e) => n + e.rounds.length, 0)} entries so far.</p>
+          {finished && (ask === "draw" ? (
+            <div>
+              <p style={{ margin: "0 0 8px" }}>Pick the winner right now, without the wheel?</p>
+              <button style={A.go} disabled={busy} onClick={() => post({ action: "draw" }, "We have a winner!")}>Yes, pick</button>{" "}
+              <button style={A.quiet} onClick={() => setAsk(null)}>Never mind</button>
+            </div>
+          ) : <button style={A.quiet} onClick={() => setAsk("draw")}>Or draw quietly, no wheel</button>)}
         </>
       )}
 

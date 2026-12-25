@@ -38,7 +38,8 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
     rounds: shown, current,
     counting: rounds.findIndex((r) => r.status === "counting"),
     champion: rounds[3].status === "done" ? rounds[3].matchups[0].winner : null,
-    giftCardWinner: st.winner?.display ?? null,
+    // Hold the name back until the wheel on stream has had time to land.
+    giftCardWinner: st.winner && Date.now() > st.winner.drawnAt + 20_000 ? st.winner.display : null,
     voters, myPicks,
   });
 }
