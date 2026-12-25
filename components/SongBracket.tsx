@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { MAX_WORDS } from "@/lib/bracket-entries";
 import FallingHearts from "@/components/FallingHearts";
 
 // Fan-vote bracket page. The look is a candy pink Valentine's jukebox: each
@@ -63,6 +64,8 @@ export default function SongBracket({ slug }: { slug: string }) {
   const [substack, setSubstack] = useState(false);
   const [telegram, setTelegram] = useState(false);
   const [telegramName, setTelegramName] = useState("");
+  const [word, setWord] = useState("");
+  const [wordMsg, setWordMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [links, setLinks] = useState<{ label: string; url: string }[]>([]);
   const seenRound = useRef<number | null>(null);
 
@@ -133,6 +136,23 @@ export default function SongBracket({ slug }: { slug: string }) {
     const ok = await send(`/api/brackets/${slug}`, { voterId: voterId(), round: data.current, picks, entry: playing ? entry : undefined },
       "Your votes are in! Change your mind any time before this round closes.");
     if (ok) setSaved(true);
+  }
+
+  async function redeem() {
+    setBusy(true);
+    setWordMsg(null);
+    try {
+      const res = await fetch(`/api/brackets/${slug}/word`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, word }) });
+      const d = await res.json();
+      if (d.ok) {
+        write("giveaway-email", email.trim());
+        setWord("");
+        setWordMsg({ ok: true, text: `Got it! +1 entry. That's ${d.wordsUsed} of ${MAX_WORDS} secret words.` });
+      } else setWordMsg({ ok: false, text: d.error || "That didn't go through. Try again." });
+    } catch {
+      setWordMsg({ ok: false, text: "That didn't go through. Check your connection and try again." });
+    }
+    setBusy(false);
   }
 
   if (!data) {
@@ -231,7 +251,7 @@ export default function SongBracket({ slug }: { slug: string }) {
                 <input id="sb-playing" type="checkbox" checked={playing} onChange={(e) => setPlaying(e.target.checked)} />
                 <span>Put me in the drawing for the <b>{data.prize}</b></span>
               </label>
-              <p>One free entry every round, plus two bonus ones. Drawn {data.drawText}.</p>
+              <p>One free entry every round, plus bonus ones if you want them. Drawn {data.drawText}.</p>
               {playing && (
                 <div className="sb-form">
                   <label htmlFor="sb-name">Your name</label>
@@ -279,6 +299,19 @@ export default function SongBracket({ slug }: { slug: string }) {
                 {socials.map(([label, url], i) => <span key={label}>{i > 0 && " · "}<a href={url} target="_blank" rel="noreferrer">{label}</a></span>)}
               </p>
             )}
+          </section>
+        )}
+
+        {(cur || counting) && now < data.closesAt && (
+          <section className="sb-card sb-form sb-word">
+            <h2>Heard the secret word?</h2>
+            <p>I say one on my live shows. Type it here for +1 gift card entry, up to {MAX_WORDS} words.</p>
+            <label htmlFor="sb-word">Secret word</label>
+            <input id="sb-word" autoComplete="off" autoCapitalize="none" value={word} onChange={(e) => setWord(e.target.value)} />
+            <label htmlFor="sb-word-email">The email you entered with</label>
+            <input id="sb-word-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <button type="button" className="sb-cta" disabled={busy || !word.trim() || !email.trim()} onClick={redeem}>Add my word</button>
+            <p className={wordMsg ? (wordMsg.ok ? "sb-msg ok" : "sb-msg bad") : "sb-msg"} role="status">{wordMsg?.text}</p>
           </section>
         )}
       </main>
@@ -405,6 +438,8 @@ const CSS = `
 .sb-form h4{margin:18px 0 4px;font-size:15px;color:var(--cherry)}
 .sb-form>p{font-size:14px}
 .sb-social{text-align:center}
+.sb-card.sb-form{margin-top:24px;padding:22px 20px;border-top:0}
+.sb-word .sb-msg{margin-top:12px}
 .sb-form>.sb-honey{display:none}
 .sb-link{display:block;padding:11px 0;border:0;background:none;color:var(--cherry);text-decoration:underline;cursor:pointer;text-align:left;font-size:14.5px}
 .sb-cta{width:100%;min-height:56px;margin-top:18px;border:0;border-radius:28px;background:var(--red);color:#fff;font-weight:700;font-size:17px!important;box-shadow:0 5px 0 var(--cherry);cursor:pointer}

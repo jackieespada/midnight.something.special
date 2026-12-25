@@ -264,6 +264,7 @@ export type Entrant = {
   newsletter: boolean;    // only true if they checked the box themselves
   bonus?: Bonus[];        // on their honor, until Jackie checks
   denied?: Bonus[];       // bonuses Jackie took back; claiming again won't restore them
+  words?: string[];       // ids of the secret words they redeemed
   telegramName?: string;  // so Jackie can find them in the group
   disqualified?: boolean;
   createdAt: number;
@@ -286,6 +287,23 @@ export async function saveEntrant(slug: string, e: Entrant) {
 export async function allEntrants(slug: string): Promise<Entrant[]> {
   return (await readAll(key(slug, "e:"))).map((x) => JSON.parse(x.value) as Entrant)
     .sort((a, b) => a.createdAt - b.createdAt);
+}
+
+// Secret words live under their own key and are never sent to the public page.
+export type SecretWord = { id: string; word: string; label: string; active: boolean };
+
+export async function getWords(slug: string): Promise<SecretWord[]> {
+  const raw = await getRaw(key(slug, "words"));
+  return raw ? JSON.parse(raw) : [];
+}
+
+export async function saveWords(slug: string, words: SecretWord[]) {
+  await setRaw(key(slug, "words"), JSON.stringify(words));
+}
+
+// "Heart Break!" and "heartbreak" count as the same word.
+export function plainWord(w: string) {
+  return w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "").slice(0, 60);
 }
 
 export function displayName(name: string) {

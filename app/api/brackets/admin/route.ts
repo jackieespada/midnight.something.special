@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { entriesFor, type Bonus } from "@/lib/bracket-entries";
 import {
   allEntrants, BracketSettings, bracketExists, computeRounds, displayName, getEntrant, getSettings, getState,
-  getTallies, saveEntrant, saveSettings, saveState, settingsProblem,
+  getTallies, getWords, plainWord, saveEntrant, saveSettings, saveState, saveWords, settingsProblem,
 } from "@/lib/brackets";
 
 export const dynamic = "force-dynamic";
@@ -11,10 +11,10 @@ const fail = (error: string, status = 400) => NextResponse.json({ error }, { sta
 
 // Admin-only (protected by middleware). Shows every count before the reveal.
 async function snapshot(slug: string) {
-  const [settings, state, { t, voters }, entrants] = await Promise.all([
-    getSettings(slug), getState(slug), getTallies(slug, true), allEntrants(slug),
+  const [settings, state, { t, voters }, entrants, words] = await Promise.all([
+    getSettings(slug), getState(slug), getTallies(slug, true), allEntrants(slug), getWords(slug),
   ]);
-  return { settings, state, voters, entrants, rounds: computeRounds(settings, state, t) };
+  return { settings, state, voters, entrants, words, rounds: computeRounds(settings, state, t) };
 }
 
 export async function GET(req: Request) {
@@ -66,6 +66,14 @@ export async function POST(req: Request) {
     const e = await getEntrant(slug, String(body.emailKey || ""));
     if (!e) return fail("Couldn't find that person.", 404);
     await saveEntrant(slug, { ...e, disqualified: body.eligible !== true });
+  } else if (body.action === "addWord") {
+    const word = String(body.word ?? "").trim().slice(0, 40);
+    if (!plainWord(word)) return fail("Type a word first.");
+    if (now.words.some((w) => plainWord(w.word) === plainWord(word))) return fail("You already used that word. Pick a new one.");
+    const label = String(body.label ?? "").trim().slice(0, 60);
+    await saveWords(slug, [...now.words, { id: crypto.randomUUID(), word, label, active: true }]);
+  } else if (body.action === "toggleWord") {
+    await saveWords(slug, now.words.map((w) => (w.id === body.id ? { ...w, active: !w.active } : w)));
   } else if (body.action === "bonus") {
     const e = await getEntrant(slug, String(body.emailKey || ""));
     if (!e) return fail("Couldn't find that person.", 404);

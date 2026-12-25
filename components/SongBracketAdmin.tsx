@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { entriesFor, type Bonus } from "@/lib/bracket-entries";
-import type { BracketSettings, BracketState, Entrant, RoundView } from "@/lib/brackets";
+import type { BracketSettings, BracketState, Entrant, RoundView, SecretWord } from "@/lib/brackets";
 
-type Snap = { settings: BracketSettings; state: BracketState; voters: number; entrants: Entrant[]; rounds: RoundView[]; error?: string };
+type Snap = { settings: BracketSettings; state: BracketState; voters: number; entrants: Entrant[]; words: SecretWord[]; rounds: RoundView[]; error?: string };
 
 const ROUNDS = ["Round 1", "Round 2", "Final Four", "Championship"];
 const LABEL = { upcoming: "not open yet", open: "voting now", counting: "closed, waiting on your reveal", done: "revealed" };
@@ -22,6 +22,8 @@ export default function SongBracketAdmin({ slug }: { slug: string }) {
   const [songs, setSongs] = useState("");
   const [note, setNote] = useState("");
   const [ask, setAsk] = useState<null | "reveal" | "draw" | "redraw">(null);
+  const [word, setWord] = useState("");
+  const [wordLabel, setWordLabel] = useState("");
   const [showEmail, setShowEmail] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -161,6 +163,18 @@ export default function SongBracketAdmin({ slug }: { slug: string }) {
       ))}
       {!started && <p style={A.dim}>Every count shows up here once voting opens. Fans never see the championship votes early, but you do.</p>}
 
+      <h3 style={A.h3}>Secret words</h3>
+      <p style={A.dim}>Add the word right before you say it on air. Turn it off when you want it to stop working. Each person can use 4 total, and they work until the championship closes.</p>
+      <label style={A.field}>Secret word<input id="sb-new-word" style={A.input} value={word} onChange={(e) => setWord(e.target.value)} /></label>
+      <label style={A.field}>Which show (just for you)<input style={A.input} value={wordLabel} onChange={(e) => setWordLabel(e.target.value)} /></label>
+      <button style={A.go} disabled={busy || !word.trim()} onClick={() => post({ action: "addWord", word, label: wordLabel }, `"${word.trim()}" is live. Go say it!`).then((s) => { if (s) { setWord(""); setWordLabel(""); } })}>Add word</button>
+      {[...d.words].reverse().map((w) => (
+        <div key={w.id} style={{ ...A.row, opacity: w.active ? 1 : 0.6 }}>
+          <span style={{ flex: 1, minWidth: 140 }}><b>{w.word}</b>{w.label && ` ${w.label}`}<br /><span style={A.dim}>{d.entrants.filter((e) => e.words?.includes(w.id)).length} used it{w.active ? "" : ", turned off"}</span></span>
+          <button style={A.quiet} disabled={busy} onClick={() => post({ action: "toggleWord", id: w.id }, "Updated.")}>{w.active ? "Turn off" : "Turn on"}</button>
+        </div>
+      ))}
+
       <h3 style={A.h3}>Gift card drawing</h3>
       <a href={`/site-admin/wheel/${slug}`} target="_blank" rel="noreferrer" style={{ ...A.go, ...A.big, display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", textDecoration: "none" }}>Open the prize wheel</a>
       <p style={A.dim}>{finished ? "Ready to spin. Only a first name and last initial show up, so it's safe on stream." : `You can practice any time. The real spin turns on when the championship closes, ${nice(d.settings.closes[3])}.`}</p>
@@ -198,7 +212,7 @@ export default function SongBracketAdmin({ slug }: { slug: string }) {
         <p style={A.dim}>Substack and Telegram bonuses are on the honor system, so check them before you spin.</p>
         {d.entrants.map((e) => (
           <div key={e.emailKey} style={{ ...A.row, opacity: e.disqualified ? 0.55 : 1 }}>
-            <span style={{ flex: 1, minWidth: 180, overflowWrap: "anywhere" }}><b>{e.name}</b> {e.email}<br /><span style={A.dim}>{entriesFor(e)} {entriesFor(e) === 1 ? "entry" : "entries"}{e.newsletter ? " · wants your emails" : ""}</span></span>
+            <span style={{ flex: 1, minWidth: 180, overflowWrap: "anywhere" }}><b>{e.name}</b> {e.email}<br /><span style={A.dim}>{entriesFor(e)} {entriesFor(e) === 1 ? "entry" : "entries"}{e.words?.length ? ` · ${e.words.length} secret ${e.words.length === 1 ? "word" : "words"}` : ""}{e.newsletter ? " · wants your emails" : ""}</span></span>
             <button style={A.quiet} disabled={busy} onClick={() => post({ action: "eligible", emailKey: e.emailKey, eligible: !!e.disqualified }, "Updated.")}>{e.disqualified ? "Let back in" : "Take out"}</button>
             {(["substack", "telegram"] as Bonus[]).filter((b) => e.bonus?.includes(b) || e.denied?.includes(b)).map((b) => {
               const on = !!e.bonus?.includes(b);

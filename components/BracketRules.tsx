@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { MAX_WORDS } from "@/lib/bracket-entries";
 
 type Info = { title: string; opensAt: number; closesAt: number; prize: string; drawText: string; sponsorName: string; sponsorAddress: string };
 
@@ -35,7 +36,7 @@ export default function BracketRules({ slug }: { slug: string }) {
             <p>Open to legal residents of the 50 United States and D.C. who are 18 or older at the time of entry. Sponsor, its owner, and their immediate family and household members are not eligible.</p>
 
             <h2 style={h2}>3. Entry period</h2>
-            <p>The giveaway begins {et(i.opensAt)} and ends {et(i.closesAt)}. Entries are accepted while a voting round is open. There are four rounds, and entries pause briefly between them.</p>
+            <p>The giveaway begins {et(i.opensAt)} and ends {et(i.closesAt)}. Round entries are accepted while a voting round is open. There are four rounds, and round entries pause briefly between them. Secret words are accepted for the whole entry period, including between rounds.</p>
 
             <h2 style={h2}>4. How to enter</h2>
             <p>There are two free ways to enter at jackieespada.com/bracket/{slug}. Both are worth exactly the same.</p>
@@ -44,7 +45,7 @@ export default function BracketRules({ slug }: { slug: string }) {
               <li><b>Without voting:</b> check the giveaway box, fill in your name and email, and choose "Enter without voting."</li>
             </ul>
             <p>Limit one (1) entry per person per round, no matter which way you enter, for up to four (4) round entries.</p>
-            <p><b>Optional free bonus entries:</b> one (1) for being subscribed to Jackie's Substack, where a free subscription counts, and one (1) for being in Jackie's Telegram group. Each bonus can be earned once during the whole giveaway, for an overall maximum of six (6) entries per person. You can claim them with either way of entering. Bonus entries are based on your honest confirmation and may be checked and removed.</p>
+            <p><b>Optional free bonus entries:</b> one (1) for being subscribed to Jackie's Substack, where a free subscription counts, one (1) for being in Jackie's Telegram group, and one (1) for each secret word announced free on one of Jackie's live shows during the entry period and typed in on the bracket page, up to {MAX_WORDS} words. The Substack and Telegram bonuses and each secret word can be used once per person during the whole giveaway, for an overall maximum of {6 + MAX_WORDS} entries per person. Everyone who has entered at least one round can claim bonus entries, whether they voted or not. Substack and Telegram bonus entries are based on your honest confirmation and may be checked and removed.</p>
             <p>Following, liking, or sharing on Instagram, TikTok, YouTube, or any other social media does not earn entries. Which songs you vote for does not affect your chances. Joining the email list does not affect your chances. Using multiple emails, fake identities, or automated tools will disqualify you. No entries are given for purchases, tips, song requests, paid subscriptions, memberships, or any other payment.</p>
 
             <h2 style={h2}>5. Prize</h2>
