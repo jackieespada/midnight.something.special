@@ -10,6 +10,8 @@
 //   done      Jackie tapped Reveal (or the backup time passed)
 // The next round opens the moment the one before it is revealed.
 
+import type { Bonus } from "@/lib/bracket-entries";
+
 export const ROUND_NAMES = ["Round 1", "Round 2", "Final Four", "The Championship"];
 export const MATCHES = [8, 4, 2, 1];
 
@@ -249,7 +251,10 @@ export async function getTallies(slug: string, force = false): Promise<{ t: Tall
 // ---------- gift card giveaway ----------
 //
 // Every entry is free: one per person per round, whether they vote or just fill
-// out the form. Nothing here is tied to payments, tips, VIP or song requests.
+// out the form, plus one-time bonuses for the free Substack and Telegram group.
+// Instagram, TikTok and YouTube follows never earn entries. Meta bans chances at
+// cash or gift cards in exchange for follows, and YouTube bans it for subscribers.
+// Nothing here is tied to payments, tips, VIP or song requests.
 
 export type Entrant = {
   emailKey: string;
@@ -257,6 +262,9 @@ export type Entrant = {
   name: string;
   rounds: number[];       // rounds they entered; each one is one chance
   newsletter: boolean;    // only true if they checked the box themselves
+  bonus?: Bonus[];        // on their honor, until Jackie checks
+  denied?: Bonus[];       // bonuses Jackie took back; claiming again won't restore them
+  telegramName?: string;  // so Jackie can find them in the group
   disqualified?: boolean;
   createdAt: number;
 };
@@ -286,20 +294,26 @@ export function displayName(name: string) {
   return last ? `${first} ${last.charAt(0).toUpperCase()}.` : first;
 }
 
-export type EntryForm = { name?: unknown; email?: unknown; agree?: unknown; newsletter?: unknown };
+export type EntryForm = { name?: unknown; email?: unknown; agree?: unknown; newsletter?: unknown; substack?: unknown; telegram?: unknown; telegramName?: unknown };
+export type Entry = { name: string; email: string; newsletter: boolean; bonus: Bonus[]; telegramName: string };
 
-export function readEntryForm(f: EntryForm): { error: string } | { name: string; email: string; newsletter: boolean } {
+export function readEntryForm(f: EntryForm): { error: string } | Entry {
   const name = String(f.name ?? "").trim().slice(0, 60);
   const email = String(f.email ?? "").trim().toLowerCase().slice(0, 120);
   if (!name) return { error: "Add your name to enter the giveaway." };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Add a valid email so I can reach you if you win." };
   if (f.agree !== true) return { error: "Check the box that says you're 18+, live in the US, and agree to the rules." };
-  return { name, email, newsletter: f.newsletter === true };
+  const telegramName = String(f.telegramName ?? "").trim().slice(0, 40);
+  if (f.telegram === true && !telegramName) return { error: "Add your Telegram name so I can find you in the group." };
+  const bonus: Bonus[] = [];
+  if (f.substack === true) bonus.push("substack");
+  if (f.telegram === true) bonus.push("telegram");
+  return { name, email, newsletter: f.newsletter === true, bonus, telegramName };
 }
 
 export async function enterRound(
-  slug: string, round: number, f: { name: string; email: string; newsletter: boolean },
-): Promise<"added" | "already" | "ineligible"> {
+  slug: string, round: number, f: Entry,
+): Promise<"added" | "bonus" | "already" | "ineligible"> {
   const emailKey = await emailKeyFor(f.email);
   const e: Entrant = (await getEntrant(slug, emailKey)) ??
     { emailKey, email: f.email, name: f.name, rounds: [], newsletter: false, createdAt: Date.now() };
@@ -308,6 +322,9 @@ export async function enterRound(
   if (!already) e.rounds.push(round);
   // Leaving the box blank later never unsubscribes anyone, and never signs them up.
   if (f.newsletter) e.newsletter = true;
+  const fresh = f.bonus.filter((b) => !e.bonus?.includes(b) && !e.denied?.includes(b));
+  if (fresh.length) e.bonus = [...(e.bonus ?? []), ...fresh];
+  if (f.telegramName) e.telegramName = f.telegramName;
   await saveEntrant(slug, e);
-  return already ? "already" : "added";
+  return !already ? "added" : fresh.length ? "bonus" : "already";
 }

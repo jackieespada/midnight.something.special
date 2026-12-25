@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { entriesFor, type Bonus } from "@/lib/bracket-entries";
 import type { BracketSettings, BracketState, Entrant, RoundView } from "@/lib/brackets";
 
 type Snap = { settings: BracketSettings; state: BracketState; voters: number; entrants: Entrant[]; rounds: RoundView[]; error?: string };
@@ -181,7 +182,7 @@ export default function SongBracketAdmin({ slug }: { slug: string }) {
         </div>
       ) : (
         <>
-          <p style={A.dim}>{eligible.length} {eligible.length === 1 ? "person" : "people"}, {eligible.reduce((n, e) => n + e.rounds.length, 0)} entries so far.</p>
+          <p style={A.dim}>{eligible.length} {eligible.length === 1 ? "person" : "people"}, {eligible.reduce((n, e) => n + entriesFor(e), 0)} entries so far.</p>
           {finished && (ask === "draw" ? (
             <div>
               <p style={{ margin: "0 0 8px" }}>Pick the winner right now, without the wheel?</p>
@@ -194,10 +195,20 @@ export default function SongBracketAdmin({ slug }: { slug: string }) {
 
       <details style={{ marginTop: 14 }}>
         <summary style={{ cursor: "pointer", padding: "8px 0" }}>Everybody in the giveaway ({d.entrants.length}). Shows emails, so not on stream.</summary>
+        <p style={A.dim}>Substack and Telegram bonuses are on the honor system, so check them before you spin.</p>
         {d.entrants.map((e) => (
           <div key={e.emailKey} style={{ ...A.row, opacity: e.disqualified ? 0.55 : 1 }}>
-            <span style={{ flex: 1, minWidth: 180, overflowWrap: "anywhere" }}><b>{e.name}</b> {e.email}<br /><span style={A.dim}>{e.rounds.length} {e.rounds.length === 1 ? "entry" : "entries"}{e.newsletter ? " · wants your emails" : ""}</span></span>
+            <span style={{ flex: 1, minWidth: 180, overflowWrap: "anywhere" }}><b>{e.name}</b> {e.email}<br /><span style={A.dim}>{entriesFor(e)} {entriesFor(e) === 1 ? "entry" : "entries"}{e.newsletter ? " · wants your emails" : ""}</span></span>
             <button style={A.quiet} disabled={busy} onClick={() => post({ action: "eligible", emailKey: e.emailKey, eligible: !!e.disqualified }, "Updated.")}>{e.disqualified ? "Let back in" : "Take out"}</button>
+            {(["substack", "telegram"] as Bonus[]).filter((b) => e.bonus?.includes(b) || e.denied?.includes(b)).map((b) => {
+              const on = !!e.bonus?.includes(b);
+              return (
+                <div key={b} style={{ flexBasis: "100%", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                  <span style={{ flex: 1, minWidth: 160 }}>{b === "substack" ? "Substack +1" : `Telegram +1 (${e.telegramName || "no name"})`}{on ? "" : ", taken back"}</span>
+                  <button style={A.quiet} disabled={busy} onClick={() => post({ action: "bonus", emailKey: e.emailKey, bonus: b, on: !on }, "Updated.")}>{on ? "Take it back" : "Give it back"}</button>
+                </div>
+              );
+            })}
           </div>
         ))}
       </details>

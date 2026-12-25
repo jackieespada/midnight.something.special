@@ -43,7 +43,9 @@ export default function BracketRules({ slug }: { slug: string }) {
               <li><b>With your vote:</b> check the giveaway box, fill in your name and email, and submit your votes.</li>
               <li><b>Without voting:</b> check the giveaway box, fill in your name and email, and choose "Enter without voting."</li>
             </ul>
-            <p>Limit one (1) entry per person per round, no matter which way you enter, for a maximum of four (4) entries. Which songs you vote for does not affect your chances. Joining the email list does not affect your chances. Using multiple emails, fake identities, or automated tools will disqualify you. No entries are given for purchases, tips, song requests, memberships, or any other payment.</p>
+            <p>Limit one (1) entry per person per round, no matter which way you enter, for up to four (4) round entries.</p>
+            <p><b>Optional free bonus entries:</b> one (1) for being subscribed to Jackie's Substack, where a free subscription counts, and one (1) for being in Jackie's Telegram group. Each bonus can be earned once during the whole giveaway, for an overall maximum of six (6) entries per person. You can claim them with either way of entering. Bonus entries are based on your honest confirmation and may be checked and removed.</p>
+            <p>Following, liking, or sharing on Instagram, TikTok, YouTube, or any other social media does not earn entries. Which songs you vote for does not affect your chances. Joining the email list does not affect your chances. Using multiple emails, fake identities, or automated tools will disqualify you. No entries are given for purchases, tips, song requests, paid subscriptions, memberships, or any other payment.</p>
 
             <h2 style={h2}>5. Prize</h2>
             <p>One (1) winner will receive one (1) {i.prize}, sent by email. The gift card is subject to its issuer's terms. The prize can't be exchanged for cash or transferred. If it becomes unavailable, Sponsor may substitute a prize of equal or greater value. The winner is responsible for any taxes.</p>
@@ -58,7 +60,7 @@ export default function BracketRules({ slug }: { slug: string }) {
             <p>Your name and email are used to run this giveaway and contact the winner. You are only added to Jackie's email list if you check that box yourself, and you can unsubscribe any time. Your email is never shown publicly or sold.</p>
 
             <h2 style={h2}>9. General</h2>
-            <p>Sponsor may disqualify anyone who tampers with the giveaway or breaks these rules, and may cancel or change the giveaway if it can't run as planned. By entering, you agree to these rules and Sponsor's decisions, which are final. This giveaway is not sponsored, endorsed, or administered by, or associated with, Rumble, Badlands Media, Substack, Telegram, or any social media platform.</p>
+            <p>Sponsor may disqualify anyone who tampers with the giveaway or breaks these rules, and may cancel or change the giveaway if it can't run as planned. By entering, you agree to these rules and Sponsor's decisions, which are final. This giveaway is not sponsored, endorsed, or administered by, or associated with, Rumble, Badlands Media, Substack, Telegram, Instagram, TikTok, YouTube, or any social media platform, and by entering you release them from any responsibility for it.</p>
 
             <h2 style={h2}>10. Winner's name</h2>
             <p>To ask for the winner's name, contact Sponsor through jackieespada.com within 30 days after the drawing.</p>

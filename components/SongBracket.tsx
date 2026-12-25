@@ -60,6 +60,10 @@ export default function SongBracket({ slug }: { slug: string }) {
   const [agree, setAgree] = useState(false);
   const [newsletter, setNewsletter] = useState(false);
   const [honey, setHoney] = useState("");
+  const [substack, setSubstack] = useState(false);
+  const [telegram, setTelegram] = useState(false);
+  const [telegramName, setTelegramName] = useState("");
+  const [links, setLinks] = useState<{ label: string; url: string }[]>([]);
   const seenRound = useRef<number | null>(null);
 
   async function load() {
@@ -83,6 +87,8 @@ export default function SongBracket({ slug }: { slug: string }) {
     setNow(Date.now());
     setName(read("bracket-name"));
     setEmail(read("giveaway-email"));
+    // Same links as the homepage, so they only ever need changing in one place.
+    fetch("/api/site/state", { cache: "no-store" }).then((r) => r.json()).then((s) => setLinks(s.links || [])).catch(() => {});
     go();
     const tick = setInterval(() => setNow(Date.now()), 1000);
     const poll = setInterval(go, 30000);
@@ -100,6 +106,7 @@ export default function SongBracket({ slug }: { slug: string }) {
         if (d.giveaway) { write("bracket-name", name.trim()); write("giveaway-email", email.trim()); }
         const extra =
           d.giveaway === "added" ? "You're in the gift card drawing for this round too."
+          : d.giveaway === "bonus" ? "Your bonus entry is in too."
           : d.giveaway === "already" ? "Your gift card entry for this round was already counted."
           : d.giveaway === "ineligible" ? "That email isn't eligible for the gift card. Reach out to Jackie if that's a mistake."
           : "";
@@ -115,7 +122,11 @@ export default function SongBracket({ slug }: { slug: string }) {
     return false;
   }
 
-  const entry = { name, email, agree, newsletter };
+  const entry = { name, email, agree, newsletter, substack, telegram, telegramName };
+  const linkTo = (host: RegExp) => links.find((l) => host.test(l.url) && /^https?:\/\/[^/]+\/.+/.test(l.url))?.url;
+  const socials = [
+    ["Instagram", linkTo(/instagram\.com/i)], ["TikTok", linkTo(/tiktok\.com/i)], ["YouTube", linkTo(/youtube\.com/i)],
+  ].filter((x): x is [string, string] => !!x[1]);
 
   async function vote() {
     if (!data) return;
@@ -220,7 +231,7 @@ export default function SongBracket({ slug }: { slug: string }) {
                 <input id="sb-playing" type="checkbox" checked={playing} onChange={(e) => setPlaying(e.target.checked)} />
                 <span>Put me in the drawing for the <b>{data.prize}</b></span>
               </label>
-              <p>One free entry every round. Drawn {data.drawText}.</p>
+              <p>One free entry every round, plus two bonus ones. Drawn {data.drawText}.</p>
               {playing && (
                 <div className="sb-form">
                   <label htmlFor="sb-name">Your name</label>
@@ -228,6 +239,21 @@ export default function SongBracket({ slug }: { slug: string }) {
                   <label htmlFor="sb-email">Email (so I can send it if you win)</label>
                   <input id="sb-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
                   <input name="website" className="sb-honey" tabIndex={-1} autoComplete="off" aria-hidden value={honey} onChange={(e) => setHoney(e.target.value)} />
+                  <h4>Bonus entries (optional, one time each)</h4>
+                  <label className="sb-check">
+                    <input id="sb-substack" type="checkbox" checked={substack} onChange={(e) => setSubstack(e.target.checked)} />
+                    <span><b>+1</b> I'm subscribed to Jackie's <a href="https://jackieespada.substack.com" target="_blank" rel="noreferrer">Substack</a> (free counts!)</span>
+                  </label>
+                  <label className="sb-check">
+                    <input id="sb-telegram" type="checkbox" checked={telegram} onChange={(e) => setTelegram(e.target.checked)} />
+                    <span><b>+1</b> I'm in the <a href={linkTo(/t\.me|telegram/i) || "https://t.me/JackieEspada"} target="_blank" rel="noreferrer">Telegram group</a></span>
+                  </label>
+                  {telegram && <>
+                    <label htmlFor="sb-tgname">Your Telegram name or @username</label>
+                    <input id="sb-tgname" value={telegramName} onChange={(e) => setTelegramName(e.target.value)} />
+                  </>}
+                  <p>Jackie checks these before the drawing, so only tap what's true.</p>
+                  <h4>The fine print</h4>
                   <label className="sb-check">
                     <input id="sb-agree" type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
                     <span>I'm 18 or older, I live in the US, and I agree to the <a href={`/bracket/${slug}/rules`} target="_blank" rel="noreferrer">official rules</a></span>
@@ -248,6 +274,11 @@ export default function SongBracket({ slug }: { slug: string }) {
               {busy ? "Sending..." : saved ? "Update my votes" : picked === total ? "Submit my votes" : `Submit my votes (${picked} of ${total} picked)`}
             </button>
             <p className={msg ? (msg.ok ? "sb-msg ok" : "sb-msg bad") : "sb-msg"} role="status">{msg?.text}</p>
+            {socials.length > 0 && (
+              <p className="sb-social">Come argue about it with me:{" "}
+                {socials.map(([label, url], i) => <span key={label}>{i > 0 && " · "}<a href={url} target="_blank" rel="noreferrer">{label}</a></span>)}
+              </p>
+            )}
           </section>
         )}
       </main>
@@ -371,6 +402,9 @@ const CSS = `
 .sb-form{margin-top:12px;padding-top:12px;border-top:2px dotted #e79aae}
 .sb-form>label:not(.sb-check){display:block;margin-top:8px;font-size:14px;font-weight:600}
 .sb-form>input{width:100%;margin:4px 0 6px;padding:11px 13px;border-radius:10px;border:2px solid #d98a9e;background:#fff;color:#4d0a1d}
+.sb-form h4{margin:18px 0 4px;font-size:15px;color:var(--cherry)}
+.sb-form>p{font-size:14px}
+.sb-social{text-align:center}
 .sb-form>.sb-honey{display:none}
 .sb-link{display:block;padding:11px 0;border:0;background:none;color:var(--cherry);text-decoration:underline;cursor:pointer;text-align:left;font-size:14.5px}
 .sb-cta{width:100%;min-height:56px;margin-top:18px;border:0;border-radius:28px;background:var(--red);color:#fff;font-weight:700;font-size:17px!important;box-shadow:0 5px 0 var(--cherry);cursor:pointer}

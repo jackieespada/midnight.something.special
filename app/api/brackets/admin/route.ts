@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { entriesFor, type Bonus } from "@/lib/bracket-entries";
 import {
   allEntrants, BracketSettings, bracketExists, computeRounds, displayName, getEntrant, getSettings, getState,
   getTallies, saveEntrant, saveSettings, saveState, settingsProblem,
@@ -50,7 +51,7 @@ export async function POST(req: Request) {
     if (Date.now() < now.settings.closes[3]) return fail("Wait until the championship closes, so everybody gets their shot.");
     if (state.winner && !body.redraw) return fail("You already drew a winner.");
     const pool = now.entrants.filter((e) => !e.disqualified && e.emailKey !== state.winner?.emailKey);
-    const tickets = pool.flatMap((e) => e.rounds.map(() => e));
+    const tickets = pool.flatMap((e) => Array.from({ length: entriesFor(e) }, () => e));
     if (!tickets.length) return fail("Nobody left to draw from.");
     const roll = crypto.getRandomValues(new Uint32Array(1))[0];
     const e = tickets[Math.floor((roll / 2 ** 32) * tickets.length)];
@@ -65,6 +66,15 @@ export async function POST(req: Request) {
     const e = await getEntrant(slug, String(body.emailKey || ""));
     if (!e) return fail("Couldn't find that person.", 404);
     await saveEntrant(slug, { ...e, disqualified: body.eligible !== true });
+  } else if (body.action === "bonus") {
+    const e = await getEntrant(slug, String(body.emailKey || ""));
+    if (!e) return fail("Couldn't find that person.", 404);
+    if (body.bonus !== "substack" && body.bonus !== "telegram") return fail("Unknown bonus.");
+    const b: Bonus = body.bonus;
+    const without = (list?: Bonus[]) => (list ?? []).filter((x) => x !== b);
+    await saveEntrant(slug, body.on === true
+      ? { ...e, bonus: [...without(e.bonus), b], denied: without(e.denied) }
+      : { ...e, bonus: without(e.bonus), denied: [...without(e.denied), b] });
   } else if (body.action === "save") {
     const cur = now.settings;
     const s = (body.settings || {}) as Partial<BracketSettings>;

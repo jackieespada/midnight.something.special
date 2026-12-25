@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import FallingHearts, { heartPath } from "@/components/FallingHearts";
+import { entriesFor } from "@/lib/bracket-entries";
 import type { BracketSettings, BracketState, Entrant } from "@/lib/brackets";
 
 // Draw-day prize wheel for a bracket. Each person's slice is sized by how many
-// rounds they entered. The server picks and saves the winner with the same
+// entries they have. The server picks and saves the winner with the same
 // draw the admin tab uses, then the wheel spins to land on them. Only first
 // names and last initials are ever drawn here, so it's safe on stream.
 
@@ -41,7 +42,7 @@ function buildSlices(people: { id: string; label: string; entries: number }[]): 
 function pool(d: Snap) {
   return d.entrants
     .filter((e) => !e.disqualified && e.emailKey !== d.state.winner?.emailKey && e.rounds.length > 0)
-    .map((e) => ({ id: e.emailKey, label: shortName(e.name), entries: e.rounds.length }));
+    .map((e) => ({ id: e.emailKey, label: shortName(e.name), entries: entriesFor(e) }));
 }
 
 export default function SongWheel({ slug }: { slug: string }) {
@@ -279,7 +280,7 @@ export default function SongWheel({ slug }: { slug: string }) {
                 onChange={(e) => { setPractice(e.target.checked); setLanded(null); setAgain(false); setError(""); show(d, e.target.checked); }} />
               Practice mode{pool(d).length ? "" : " (with pretend people)"}
             </label>
-            <p className="sw-small">{slices.length} people, {entries} entries. Bigger slice, more rounds entered. No emails show up here.</p>
+            <p className="sw-small">{slices.length} people, {entries} entries. Bigger slice, more entries. No emails show up here.</p>
           </div>
         )}
       </main>
