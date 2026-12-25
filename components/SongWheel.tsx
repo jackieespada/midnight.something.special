@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import FallingHearts, { heartPath } from "@/components/FallingHearts";
 import type { BracketSettings, BracketState, Entrant } from "@/lib/brackets";
 
 // Draw-day prize wheel for a bracket. Each person's slice is sized by how many
@@ -118,13 +119,18 @@ export default function SongWheel({ slug }: { slug: string }) {
     ctx.lineWidth = 24;
     ctx.strokeStyle = "#4d0a1d";
     ctx.stroke();
-    ctx.font = "24px serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
+    const shape = heartPath();
+    const heart = (x: number, y: number, size: number) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(size, size);
+      ctx.fill(shape);
+      ctx.restore();
+    };
     for (let i = 0; i < 24; i++) {
       const a = (i / 24) * TAU;
       ctx.fillStyle = i % 2 ? "#fff4dc" : "#ff8fab";
-      ctx.fillText("♥", r + Math.cos(a) * (r - 14), r + Math.sin(a) * (r - 14) + 1);
+      heart(r + Math.cos(a) * (r - 14), r + Math.sin(a) * (r - 14), 17);
     }
     ctx.beginPath();
     ctx.arc(r, r, 92, 0, TAU);
@@ -135,8 +141,7 @@ export default function SongWheel({ slug }: { slug: string }) {
     ctx.fillStyle = "#fff4dc";
     ctx.fill();
     ctx.fillStyle = "#d7193f";
-    ctx.font = "104px serif";
-    ctx.fillText("♥", r, r + 6);
+    heart(r, r + 4, 84);
   }
 
   useEffect(() => { paint(slices); }, [slices]);
@@ -151,6 +156,7 @@ export default function SongWheel({ slug }: { slug: string }) {
       x: c.width / 2, y: c.height / 3, vx: (Math.random() - 0.5) * 17, vy: Math.random() * -15 - 4,
       size: 14 + Math.random() * 22, turn: Math.random() * TAU, color: COLORS[i % COLORS.length],
     }));
+    const shape = heartPath();
     const began = performance.now();
     const tick = (t: number) => {
       ctx.clearRect(0, 0, c.width, c.height);
@@ -160,8 +166,8 @@ export default function SongWheel({ slug }: { slug: string }) {
         ctx.translate(b.x, b.y);
         ctx.rotate(b.turn);
         ctx.fillStyle = b.color;
-        ctx.font = `${b.size}px serif`;
-        ctx.fillText("♥", 0, 0);
+        ctx.scale(b.size, b.size);
+        ctx.fill(shape);
         ctx.restore();
       }
       if (t - began < 4500) requestAnimationFrame(tick);
@@ -229,6 +235,7 @@ export default function SongWheel({ slug }: { slug: string }) {
   return (
     <div className="sw">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
+      <FallingHearts />
       <canvas ref={party} className="sw-party" aria-hidden />
       <main>
         <a href="/site-admin">‹ Back to admin</a>
@@ -284,7 +291,7 @@ const CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Yellowtail&display=swap');
 .sw{min-height:100vh;background:#ffc9d6;color:#4d0a1d;font:16px/1.5 Poppins,sans-serif;text-align:center;overflow-x:clip}
 .sw *{box-sizing:border-box}
-.sw main{max-width:680px;margin:0 auto;padding:14px 16px 40px}
+.sw main{position:relative;z-index:1;max-width:680px;margin:0 auto;padding:14px 16px 40px}
 .sw p,.sw h1,.sw h2{margin:0}
 .sw a{display:block;text-align:left;padding:10px 0;font-size:14px;color:#8e1030}
 .sw h1{font:400 clamp(36px,9vw,58px)/1 Yellowtail,'Brush Script MT',cursive;color:#8e1030;margin:4px 0 8px;text-wrap:balance}

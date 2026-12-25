@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import FallingHearts from "@/components/FallingHearts";
 
 // Fan-vote bracket page. The look is a candy pink Valentine's jukebox: each
 // matchup is a cream title strip with one song on each half.
@@ -140,7 +141,7 @@ export default function SongBracket({ slug }: { slug: string }) {
   return (
     <div className="sb">
       <Look />
-      <Hearts />
+      <FallingHearts />
       <main className="sb-wrap">
         <a className="sb-back" href="/">‹ Back to jackieespada.com</a>
 
@@ -201,7 +202,7 @@ export default function SongBracket({ slug }: { slug: string }) {
                         <button key={side} type="button" className={on ? "on" : ""} aria-pressed={on} disabled={c == null}
                           onClick={() => { if (c != null) { setPicks({ ...picks, [i]: c }); setSaved(false); setMsg(null); } }}>
                           {results && <i style={{ width: `${pct}%` }} />}
-                          <span className="sb-heart" aria-hidden>{on ? "♥" : "♡"}</span>
+                          <span className="sb-heart" aria-hidden>{on ? "\u2665\uFE0E" : "\u2661"}</span>
                           <span className="sb-song"><b>{s?.name}</b><small>{s?.by}</small></span>
                           {results && <span className="sb-pct">{pct}%</span>}
                         </button>
@@ -320,16 +321,6 @@ function HeartRecord() {
   );
 }
 
-function Hearts() {
-  return (
-    <div className="sb-hearts" aria-hidden>
-      {Array.from({ length: 12 }, (_, i) => (
-        <span key={i} style={{ left: `${(i * 37) % 100}%`, fontSize: 14 + (i % 4) * 8, animationDuration: `${16 + (i % 5) * 4}s`, animationDelay: `-${i * 3}s` }}>♥</span>
-      ))}
-    </div>
-  );
-}
-
 function Look() {
   return <style dangerouslySetInnerHTML={{ __html: CSS }} />;
 }
@@ -387,7 +378,8 @@ const CSS = `
 .sb-cta:disabled{background:#c98797;box-shadow:none;cursor:default;color:#4d0a1d}
 .sb-msg{min-height:1.5em;text-align:center;font-weight:600}
 .sb-msg.bad{color:#a00020}
-.sb-tree{position:relative;z-index:1;padding:34px 0 44px;background:var(--cherry);color:#ffe3ea;text-align:center}
+.sb-tree>*{position:relative;z-index:1}
+.sb-tree{padding:34px 0 44px;background:var(--cherry);color:#ffe3ea;text-align:center}
 .sb-tree h2{color:#fff}
 .sb-scroll{overflow-x:auto;padding:20px 16px 12px}
 .sb-cols{display:flex;gap:26px;width:max-content;margin:0 auto}
@@ -420,9 +412,6 @@ const CSS = `
 @media(min-width:1440px){.sb-swipe{display:none}}
 .sb-fine{padding:0 16px;font-size:14px}
 .sb-tree a{color:#fff}
-.sb-hearts{position:fixed;inset:0;overflow:hidden;pointer-events:none}
-.sb-hearts span{position:absolute;bottom:-50px;color:#ffafc2;animation:sb-up linear infinite}
-@keyframes sb-up{to{transform:translateY(-115vh) rotate(25deg)}}
 @keyframes sb-rock{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
-@media (prefers-reduced-motion:reduce){.sb *{animation:none!important}.sb-hearts{display:none}}
+@media (prefers-reduced-motion:reduce){.sb *{animation:none!important}}
 `;
